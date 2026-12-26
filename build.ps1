@@ -3,9 +3,16 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$env:JAVA_HOME = "D:\Android\jdk-21"
-$env:ANDROID_HOME = "D:\Android\Sdk"
-$env:ANDROID_SDK_ROOT = "D:\Android\Sdk"
+
+if (-not $env:JAVA_HOME -and (Test-Path "D:\Android\jdk-21")) {
+    $env:JAVA_HOME = "D:\Android\jdk-21"
+}
+if (-not $env:ANDROID_HOME -and (Test-Path "D:\Android\Sdk")) {
+    $env:ANDROID_HOME = "D:\Android\Sdk"
+}
+if (-not $env:ANDROID_SDK_ROOT -and $env:ANDROID_HOME) {
+    $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+}
 
 Push-Location $PSScriptRoot
 try {
@@ -22,7 +29,7 @@ try {
     Write-Host "Release APK ready: $dstRelease ($([math]::Round((Get-Item $dstRelease).Length / 1MB, 2)) MB)" -ForegroundColor Green
 
     if ($Install) {
-        $adb = "D:\Android\Sdk\platform-tools\adb.exe"
+        $adb = if ($env:ANDROID_HOME) { Join-Path $env:ANDROID_HOME "platform-tools\adb.exe" } else { "adb" }
         Write-Host "=== Installing onto connected Android device via ADB ===" -ForegroundColor Cyan
         & $adb install -r $dstRelease
     }
