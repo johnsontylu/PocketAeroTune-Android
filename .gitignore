@@ -1,0 +1,39 @@
+# Gradle & Kotlin build caches
+.gradle/
+.kotlin/
+build/
+app/build/
+
+# Android NDK / CMake native intermediate build artifacts
+.cxx/
+app/.cxx/
+.externalNativeBuild/
+app/.externalNativeBuild/
+
+# Local machine SDK path & IDE settings
+local.properties
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+
+# Compiled binaries & packaged release APKs
+release/
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+*.o
+*.so
+*.a
+*.hprof
+
+# Keystores & secrets (never commit signing keys)
+*.jks
+*.keystore
+
+# Keep Gradle Wrapper JAR tracked so clean clones can build with ./gradlew
+!gradle/wrapper/gradle-wrapper.jar
