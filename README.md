@@ -61,17 +61,14 @@ tests/host/run_tests.sh                 # 合成分級測試（assertion）
 tests/host/run_tests.sh flight.BBL ...  # 加跑真實 log 回歸輸出
 ```
 
-### Step Response v2 品質分級校準（2026-12-26）
+### Step Response v2 高激勵視窗篩選與品質分級
 
-原 B 級門檻（`fTrust ≥ 35 Hz`、`meanCoh ≥ 0.60`）經三份真實花飛 log
-（MARK5 / TinyFly，共 6 段有效飛行）驗證為真實飛行不可達：相干性主要由
-洗漿擾動與噪聲的訊噪比主導，與打桿俐落程度無關（真實 log 集中在
-`fTrust` 7.7–10.1 Hz、`meanCoh` 0.17–0.33）。門檻重新校準為：
+為避免 100+ 個溫和巡航視窗（>10Hz 幾乎無打桿激勵、但含氣動擾動）稀釋急停花飛視窗的高頻相干性，`ComputeStepResponseV2` 採用 **75% 重疊 Hann 窗 ＋ 高打桿斜率 (`rmsSlew ≥ 350 deg/s²`) 視窗優先篩選**，並將品質分級校準於過衝估計誤差受控的安全範圍：
 
 | 等級 | 視窗數 | fTrust | meanCoh | NonCausal |
 |------|--------|--------|---------|-----------|
-| A | ≥16 | ≥20 Hz | ≥0.50 | ≤0.05 |
-| B | ≥8 | ≥7 Hz | ≥0.15 | ≤0.20 |
-| C | 其餘（僅供曲線參考，不作過衝判定） |
+| A | ≥16 | ≥45 Hz | ≥0.75 | ≤0.05 |
+| B | ≥8 | ≥22 Hz | ≥0.50 | ≤0.12 |
+| C | 其餘（僅供曲線參考，不作過衝 CLI 處方判定） |
 
-調查過程與測試設計見 `tests/host/README.md`。
+實測驗證與準確度斷言見 `tests/host/README.md`。

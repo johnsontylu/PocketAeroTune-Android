@@ -23,7 +23,7 @@ try {
     New-Item -ItemType Directory -Force -Path $relDir | Out-Null
 
     $srcRelease = Join-Path $PSScriptRoot "app\build\outputs\apk\release\app-release.apk"
-    $dstRelease = Join-Path $relDir "PocketAeroTune-v2.0.3.apk"
+    $dstRelease = Join-Path $relDir "PocketAeroTune-v2.0.4.apk"
     Copy-Item $srcRelease $dstRelease -Force
 
     Write-Host "Release APK ready: $dstRelease ($([math]::Round((Get-Item $dstRelease).Length / 1MB, 2)) MB)" -ForegroundColor Green
