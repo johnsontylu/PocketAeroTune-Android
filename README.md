@@ -49,3 +49,29 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Install
 chmod +x ./gradlew
 ./gradlew assembleRelease
 ```
+
+---
+
+## Host 測試（原生引擎，不需 Android SDK）
+
+`app/src/main/cpp/aeroscope/` 為純 C++17 header，可在 host 以 g++ 直接測試：
+
+```bash
+tests/host/run_tests.sh                 # 合成分級測試（assertion）
+tests/host/run_tests.sh flight.BBL ...  # 加跑真實 log 回歸輸出
+```
+
+### Step Response v2 品質分級校準（2026-12-26）
+
+原 B 級門檻（`fTrust ≥ 35 Hz`、`meanCoh ≥ 0.60`）經三份真實花飛 log
+（MARK5 / TinyFly，共 6 段有效飛行）驗證為真實飛行不可達：相干性主要由
+洗漿擾動與噪聲的訊噪比主導，與打桿俐落程度無關（真實 log 集中在
+`fTrust` 7.7–10.1 Hz、`meanCoh` 0.17–0.33）。門檻重新校準為：
+
+| 等級 | 視窗數 | fTrust | meanCoh | NonCausal |
+|------|--------|--------|---------|-----------|
+| A | ≥16 | ≥20 Hz | ≥0.50 | ≤0.05 |
+| B | ≥8 | ≥7 Hz | ≥0.15 | ≤0.20 |
+| C | 其餘（僅供曲線參考，不作過衝判定） |
+
+調查過程與測試設計見 `tests/host/README.md`。

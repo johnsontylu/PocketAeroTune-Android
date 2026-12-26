@@ -1747,9 +1747,15 @@ private:
 
     const bool physOk = (sr.steadyGain > 0.25 && sr.steadyGain < 2.2 && sr.peakValue > 0.3 && sr.peakValue < 3.0);
     sr.valid = physOk;
+    // Grade thresholds calibrated on real freestyle logs (2026-12-26):
+    // coherence is dominated by propwash/disturbance SNR, not stick
+    // sharpness. Real logs cluster at fTrust 7.7-10.1 Hz, meanCoh
+    // 0.17-0.33 even in aggressive flight; the previous B bar
+    // (fTrust>=35 Hz, meanCoh>=0.60) was unreachable outside synthetic
+    // no-disturbance signals. See tests/host/README.md.
     if (!physOk || sr.windowCount < 4) sr.grade = StepQualityGrade::Invalid;
-    else if (sr.windowCount >= 16 && fTrust >= 60.0 && meanCoh >= 0.80 && ncZ <= 0.05) sr.grade = StepQualityGrade::A;
-    else if (sr.windowCount >= 8 && fTrust >= 35.0 && meanCoh >= 0.60 && ncZ <= 0.12) sr.grade = StepQualityGrade::B;
+    else if (sr.windowCount >= 16 && fTrust >= 20.0 && meanCoh >= 0.50 && ncZ <= 0.05) sr.grade = StepQualityGrade::A;
+    else if (sr.windowCount >= 8 && fTrust >= 7.0 && meanCoh >= 0.15 && ncZ <= 0.20) sr.grade = StepQualityGrade::B;
     else sr.grade = StepQualityGrade::C;
 
     return sr;

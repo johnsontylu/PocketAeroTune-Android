@@ -432,9 +432,9 @@ public:
         if (sr.grade == StepQualityGrade::C) {
           AddFinding(rep, "PID 階躍響應 (Step v2)", FindingSeverity::Info,
                      Fmt("%s 軸階躍曲線僅達等級 C（僅供曲線參考，不作過衝判定）", ax),
-                     Fmt("%s；因打桿較溫和、高頻相干性不足，T/T0 峰值（OS=%.1f%% / OS0=%.1f%%）可能含截斷振鈴。",
+                     Fmt("%s；相干性/可信頻寬不足（多由洗漿擾動與噪聲主導，非打桿方式），T/T0 峰值（OS=%.1f%% / OS0=%.1f%%）可能含截斷振鈴。",
                          qualStr.c_str(), sr.overshootPct, sr.overshootNoFfPct),
-                     "若需精準評估 PID 阻尼，請飛一趟包含俐落急停的 Acro 測試使品質達等級 B 以上。");
+                     "若需精準評估 PID 阻尼，建議錄製較長飛行累積更多激勵視窗，或降低洗漿擾動（檢查槳葉/機架）後再評估。");
           continue;
         }
 
