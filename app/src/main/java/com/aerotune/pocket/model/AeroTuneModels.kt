@@ -225,7 +225,7 @@ data class FusedPrescription(
             return "# No parameter changes selected.\n"
         }
         val sb = StringBuilder()
-        sb.append("# Pocket AeroTune x AeroScope V2 Fused Prescription\n")
+        sb.append("# Pocket AeroTune Unified Fused Prescription\n")
         sb.append("profile ").append(activeProfileIndex).append('\n')
         for (item in items) {
             sb.append("set ").append(item.parameter).append(" = ").append(item.suggestedValue).append('\n')

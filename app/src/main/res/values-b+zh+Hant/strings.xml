@@ -23,7 +23,7 @@
     <string name="step_num_5">5 / 5</string>
 
     <string name="step1_title">黑盒子備份與客觀快篩</string>
-    <string name="step_report_title">AeroScope V2 深度評估報告</string>
+    <string name="step_report_title">深度頻譜診斷報告</string>
     <string name="step2_title">確認本趟飛行型態</string>
     <string name="step3_title">確認飛手主觀體感</string>
     <string name="step4_title">手摸馬達溫度安全鎖</string>
@@ -39,8 +39,8 @@
     <string name="bbl_summary_stats">有效幀：%1$,d  |  採樣：%2$.0f Hz  |  排除撞擊：%3$d 次  |  損毀跳過：%4$d</string>
     <string name="bbl_summary_empty">尚未載入黑盒子紀錄。請透過 USB 讀取飛控或載入歷史 .BBL 檔案進行評估。</string>
 
-    <!-- 首頁 AeroScope 評估入口捷徑卡 -->
-    <string name="home_aeroscope_ready_title">AeroScope 評估報告已就緒 — %1$s</string>
+    <!-- 首頁深度頻譜診斷入口捷徑卡 -->
+    <string name="home_aeroscope_ready_title">深度頻譜診斷報告已就緒 — %1$s</string>
     <string name="home_aeroscope_ready_sub">健康分 %1$d / 100 · %2$s ｜ 機型：%3$s ｜ 有效飛行 %4$.1f 秒</string>
     <string name="btn_open_aeroscope_report">查看評估報告 &amp; 互動圖表</string>
 
@@ -76,7 +76,7 @@
     <!-- 進度彈窗：下載 / 分析黑盒子 -->
     <string name="progress_connecting_fc">正在透過 USB 連線飛控...</string>
     <string name="progress_reading_bbl_title">正在高速讀取黑盒子 (%1$s)</string>
-    <string name="progress_parsing_bbl_title">正在執行 AeroScope V2 深度頻譜與階躍分析...</string>
+    <string name="progress_parsing_bbl_title">正在執行深度頻譜與階躍響應診斷...</string>
     <string name="progress_bytes_format">%1$d%%  (%2$s / %3$s)</string>
     <string name="progress_speed_format">速率：%1$.1f KB/s  |  已解碼有效幀：%2$,d</string>
     <string name="progress_keep_connected_hint">螢幕已保持常亮，完成前請勿拔除 USB 傳輸線。</string>
@@ -86,7 +86,7 @@
     <string name="dialog_erase_from_home_title">確認抹除飛控黑盒子 Flash？</string>
     <string name="dialog_erase_saved_path">已儲存至 Downloads/PocketAeroTune/%1$s</string>
     <string name="dialog_erase_parsed_summary">有效幀 %1$,d（峰值 %2$.0f deg/s，下載速率 %3$.1f KB/s）</string>
-    <string name="dialog_erase_aeroscope_score">AeroScope 健康評分：%1$d / 100 · %2$s</string>
+    <string name="dialog_erase_aeroscope_score">飛行健康評分：%1$d / 100 · %2$s</string>
     <string name="dialog_erase_fc_used">目前飛控黑盒子已使用：%1$s</string>
     <string name="dialog_erase_fc_connect_hint">將連線飛控執行晶片抹除（約需 15～35 秒等待 SPI Flash 就緒）。</string>
     <string name="dialog_erase_prompt">是否立即清空飛控黑盒子空間，方便下一趟試飛錄製？</string>
@@ -113,7 +113,7 @@
     <string name="action_delete_file">刪除</string>
     <string name="btn_close">關閉</string>
 
-    <!-- AeroScope V2 深度評估報告頁 -->
+    <!-- 深度頻譜診斷報告頁 -->
     <string name="report_tab_summary">診斷總覽</string>
     <string name="report_tab_charts">互動圖表 (Step/PSD/熱圖)</string>
     <string name="report_multilog_label">分段切換：</string>
@@ -141,7 +141,7 @@
     <string name="sev_warn">警告</string>
     <string name="sev_critical">嚴重</string>
 
-    <string name="report_obj_cli_header">AeroScope 純客觀單項優先參考 CLI</string>
+    <string name="report_obj_cli_header">純客觀單項優先參考 CLI</string>
     <string name="btn_copy_cli">複製 CLI</string>
     <string name="btn_copy_json">複製 JSON</string>
     <string name="btn_share_html">匯出/分享 HTML 報告</string>
@@ -156,7 +156,7 @@
     <string name="style_freestyle_desc">包含急停翻滾 (Snap Roll/Flip)、Power Loop 與下切破風。啟用完整 ±11%% 保守包絡線精準優化剛性與阻尼。</string>
 
     <!-- 步驟 3：飛手體感 -->
-    <string name="step3_question">請對照上方 AeroScope 診斷結果，點選這趟飛行你最想改善的主觀體感：</string>
+    <string name="step3_question">請對照上方客觀診斷提示，點選這趟飛行你最想改善的主觀體感：</string>
     <string name="step3_context_strip">快篩指標 — 超調：%1$.1f%% ｜ 延遲：%2$.1fms ｜ 洗槳：%3$.1fdB ｜ 高頻噪：%4$.1fdB</string>
     <string name="feel_bounceback_title">1. 急停有回彈 (Bounceback)</string>
     <string name="feel_bounceback_desc">快速翻滾急停結尾出現回彈或晃動（融合引擎會自動分辨 FF 起手前衝、I-term 慢回彈或真欠阻尼）。</string>
@@ -179,7 +179,7 @@
     <string name="step5_profile_offline">離線預覽模式（寫入前請先插上飛控同步最新狀態）</string>
     <string name="step5_selections_summary">型態：%1$s  •  體感：%2$s  •  馬達：%3$s</string>
 
-    <string name="step5_primary_section_title">核心主處方（AeroScope × 體感融合，無雙重疊加）</string>
+    <string name="step5_primary_section_title">核心主處方（頻譜數據 × 體感融合，無雙重疊加）</string>
     <string name="step5_primary_empty">本次主迴路無需修改參數（保持現有設定）。</string>
     <string name="step5_optional_section_title">選配正交優化項目（互不干擾，可自由勾選合併套用）</string>
     <string name="step5_param_change_format">%1$s  →  %2$s</string>
@@ -243,14 +243,14 @@
     <string name="about_version_label">應用程式版本</string>
     <string name="about_version_value">v%1$s (Build %2$d)</string>
     <string name="about_engine_label">核心分析引擎</string>
-    <string name="about_engine_value">AeroScope V2（C++17 原生引擎）</string>
+    <string name="about_engine_value">深度頻譜診斷（C++17 原生 DSP）</string>
     <string name="about_offline_label">網路與隱私安全</string>
     <string name="about_offline_value">100% 純離線運作（無 INTERNET 權限）</string>
     <string name="about_license_label">開源授權條款</string>
     <string name="about_license_value">GNU GPLv3 · Copyright (C) 2026 johnsontylu</string>
-    <string name="about_third_party_note">本軟體依 GNU GPLv3 條款免費開源釋出且不附帶任何擔保。採用 usb-serial-for-android (LGPL-2.1) 及相容 Betaflight / Blackbox 之通訊與解碼規範 (GPLv3)。</string>
+    <string name="about_third_party_note">本軟體依 GNU GPLv3 條款免費開源釋出且不附帶任何擔保。採用 usb-serial-for-android (MIT) 及相容 Betaflight / Blackbox 之通訊與解碼規範 (GPLv3)。</string>
     <string name="about_repo_label">GitHub 原始碼專案</string>
     <string name="about_repo_url">https://github.com/johnsontylu/PocketAeroTune-Android</string>
     <string name="btn_copy_repo_url">複製 GitHub 網址</string>
-    <string name="logs_version_header">Pocket AeroTune v%1$s (%2$d) · AeroScope V2</string>
+    <string name="logs_version_header">Pocket AeroTune v%1$s (%2$d) · C++17 Native DSP</string>
 </resources>

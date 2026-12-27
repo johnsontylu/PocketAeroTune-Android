@@ -2,39 +2,60 @@
 
 # Pocket AeroTune (Android)
 
-> **Pocket AeroTune** is a 100% offline Android native companion app (Kotlin + Jetpack Compose + C++17 NDK) for Betaflight FPV flight controllers. Connected via a single USB-C OTG cable, it performs high-speed MSPv2 4KB Blackbox backup, runs an integrated **AeroScope V2** digital signal processing evaluation (Welch PSD, 2D throttle-frequency spectrogram with aliased 1P/2P/3P motor harmonics, and feedforward-separated Wiener step response `T` vs `T0`), and combines objective flight metrics with guided pilot feedback and motor-temperature safety locks to generate conservative (±11%) prescriptions applied atomically over MSP or Betaflight USB CLI.
+**Pocket AeroTune** is a **100% offline, zero-network-permission** Android field tool for **Betaflight FPV drones** (Kotlin + Jetpack Compose + Native C++17).
+
+Plug your phone directly into a flight controller over a USB-C OTG cable to back up Blackbox logs at high speed, run on-device spectral and step-response diagnostics, and apply conservative, motor-temperature-gated tuning adjustments — without carrying a laptop to the field.
 
 ---
 
-## Key Features (v2.0.4)
+## Field Workflow
 
-1. **High-Speed USB Host Blackbox Backup & Flash Erase (`FcUsbSerialManager.kt`)**
-   - Supports STM32 VCP (`0483:5740`), AT32, GD32, CH340, CP210x, FTDI, and standard CDC-ACM flight controllers; connects manually inside the app without hijacking system USB device intents.
-   - Prioritizes **MSPv2 `MSP_DATAFLASH_READ` 4096B** (`allowCompression=0`) high-speed streaming (auto-fallback to MSPv1 240B on first packet failure) and automatically saves sequential `<craft_name>_0001.BBL` backups to `Downloads/PocketAeroTune/`.
-   - Supports `MSP_DATAFLASH_ERASE` with up to 60s `MSP_DATAFLASH_SUMMARY` ready polling to prevent premature cable unplugs.
-
-2. **NDK C++17 Native `AeroScope V2` Evaluation Engine (`app/src/main/cpp/aeroscope/`)**
-   - Compatible with **Betaflight 4.3–4.5** and **Betaflight 2025.12+ / 2026+ (CalVer & `d_max`)**; automatically trims USB Mass Storage trailing `0x00` / `0xFF` padding and excludes impact / disarmed segments.
-   - On-demand Multi-Log scanning and switching within a single `.BBL` file without stressing the JVM heap.
-   - Dual-tab report UI: **Native Diagnostic Overview** (`0–100` health score, categorized findings) and **Touch-Optimized Offline Interactive Charts** (Step Response v2 `T/T0`, Welch PSD, 2D throttle × frequency spectrogram, Quad-X motor balance), plus standalone `<name>_AeroScope.html` export to `Downloads/PocketAeroTune/`.
-
-3. **AeroScope × Pilot-Feel Unified Tuning Engine (`aeroscope_diag_fusion.h`)**
-   - Fuses objective physical telemetry with **Flight Style / Pilot Feel / Finger-Touch Motor Temp Safety Lock**, eliminating P/D double-stacking and "relaxed D-filter + heavy D gain" thermal coupling.
-   - Native support for Betaflight **Simplified Sliders** (updates `simplified_*` and appends `simplified_tuning apply`) as well as proportional **`d_min` / `d_max`** scaling when sliders are disabled.
-   - Step 5 separates **Primary Prescription** from orthogonal **Optional Adjustments (Checkboxes)** and commits changes via **atomic Betaflight USB CLI transactions** (read-only `profile` verification to avoid STM32F405/F722 buzzer lock, line-by-line echo verification without `###ERROR###`, Bulk IN draining across slow flash writes on `save`, and `exit` rollback on any error).
+1. **Blackbox Backup & Quick Screen** — Stream Blackbox flash over USB OTG (auto-saved as sequential `<craft>_0001.BBL` backups to `Downloads/PocketAeroTune/`) or open any `.BBL` file on your device to inspect 5 quick-screen flight metrics.
+2. **Deep Flight Diagnostics & Interactive Charts** — Review a `0–100` airframe health score, categorized mechanical / filter / PID findings, and touch-friendly interactive plots (Step Response `T` vs `T0`, Welch PSD, 2D Throttle × Frequency Spectrogram, and Quad-X motor balance), with an offline `.html` report automatically exported to `Downloads/PocketAeroTune/`.
+3. **Flight Style & Pilot Feel** — Select how the pack was flown (*Gentle Cruise* vs. *Hard Freestyle*) and the main handling symptom you want to improve (*Bounceback*, *Loose / Sloppy*, *Propwash Wobble*, or *Locked-In*).
+4. **Finger-Touch Motor Temp Safety Lock** — Confirm motor temperature right after landing. Hot motors strictly veto any D-gain increase or D-filter relaxation to protect against thermal runaway.
+5. **Unified Prescription & Safe Write** — Review primary closed-loop adjustments (capped within a conservative ±11% envelope) alongside optional orthogonal checkboxes, preview the exact PID / Slider diff, and commit safely over MSP or an atomic USB CLI transaction.
 
 ---
 
-## Architecture & Compatibility
+## Key Features
 
-- **Android SDK**: `minSdk = 26` (Android 8.0+) / `compileSdk = 35` / `targetSdk = 35`
-- **Language & UI**: Kotlin `2.0.21`, Jetpack Compose Material 3, Coroutines (`values/` English default, `values-b+zh+Hant/` Traditional Chinese)
-- **Native Layer**: Android NDK `28.2.13676358`, CMake `3.22.1`, C++17 (`arm64-v8a` / `armeabi-v7a` / `x86_64`, **16 KB Page Size** aligned)
-- **Privacy & Offline Guarantee**: Zero network permissions (`INTERNET` is intentionally omitted), 100% offline DSP and tuning.
+### 1. Fast, Non-Intrusive USB OTG Blackbox Management
+- **Broad FC Serial Support**: Works with STM32 VCP (`0483:5740`), AT32, GD32, CH340, CP210x, FTDI, and standard CDC-ACM flight controllers.
+- **No USB Auto-Hijack**: Intentionally omits `USB_DEVICE_ATTACHED` auto-launch filters — connects only when you tap inside the app, coexisting cleanly with other mobile configurators (such as SpeedyBee).
+- **High-Speed Streaming & Erase Polling**: Prioritizes **MSPv2 4 KB** `MSP_DATAFLASH_READ` streaming (with automatic fallback to MSPv1 240 B) and monitors `MSP_DATAFLASH_ERASE` up to 60 seconds so you know exactly when flash erase finishes.
+
+### 2. Native C++17 Blackbox Spectral & Step-Response Engine
+- **Fast On-Device DSP**: Implemented in native C++17 via Android NDK to process multi-flight `.BBL` logs quickly with minimal JVM heap usage, supporting on-demand Multi-Log switching.
+- **Modern Betaflight Compatibility**: Supports **Betaflight 4.3–4.5 (`d_min`)** as well as **Betaflight 2025.12+ / 2026+ (`d_max`, CalVer)**, automatically trimming USB Mass Storage `0x00` / `0xFF` tail padding and excluding disarmed or crash segments.
+- **Rich Physical Telemetry**:
+  - Pre/post-filter Gyro & D-term **Welch PSD** and filter phase-lag estimation.
+  - **2D Throttle × Frequency Spectrogram** with Nyquist-aliased `1P / 2P / 3P` motor harmonic tracking and single-motor vibration isolation.
+  - **Feedforward-Separated Wiener Step Response (`T` vs `T0`)** isolating true closed-loop PID damping (`T0`) from stick feedforward (`T`).
+
+### 3. Telemetry × Pilot-Feel Unified Tuning & Atomic Writes
+- **Zero Double-Stacking**: Combines objective Blackbox diagnostics, pilot feel, and motor thermal limits in a single pass — preventing overlapping P/D boosts or risky "looser D-filter + higher D-gain" thermal coupling.
+- **Simplified Sliders & Raw PID Aware**: Automatically targets Betaflight **Simplified Tuning Sliders** (`simplified_*` + `simplified_tuning apply`) when enabled, or scales raw PIDs alongside proportional `d_min` / `d_max` when sliders are turned off.
+- **Safe FC Commit Modes**:
+  - **Direct MSP Write**: Instant PID + EEPROM save without rebooting when only raw PID values change.
+  - **Atomic USB CLI Transaction**: Read-only active profile check (preventing STM32F405/F722 buzzer lockups), line-by-line command echo verification before `save`, USB output draining across slow flash sector writes, and automatic `exit` rollback if any parameter is rejected.
+
+### 4. 100% Offline & Bilingual
+- **Zero Network Access**: Does not declare the `INTERNET` permission — no cloud dependencies, no accounts, no telemetry tracking, fully functional in remote flying spots.
+- **Bilingual UI & Reports**: Full **English** and **Traditional Chinese (`繁體中文`)** support across the app UI and exported `.html` chart reports.
 
 ---
 
-## Building
+## Compatibility & Tech Stack
+
+- **Android**: Android 8.0+ (`minSdk = 26`, `targetSdk = 35`), responsive layouts for phones and split-pane tablets (`>= 640dp`)
+- **Betaflight**: `4.3.x` – `4.5.x`, `2025.12+`, and `2026+`
+- **UI & App Layer**: Kotlin `2.0.21`, Jetpack Compose Material 3, Coroutines
+- **Native DSP Layer**: Android NDK `28.2.13676358`, CMake `3.22.1`, C++17 (`arm64-v8a`, `armeabi-v7a`, `x86_64` — **16 KB page-size aligned** for Android 15/16+ devices)
+
+---
+
+## Building from Source
 
 ### Windows (PowerShell)
 ```powershell
@@ -46,7 +67,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Install
 ```
 
 ### Linux / macOS / Standard Gradle
-Set `JAVA_HOME` (JDK 17 or 21) and `ANDROID_HOME` (Platform 35, Build-Tools 35.0.0, NDK `28.2.13676358`, CMake `3.22.1`), or configure `sdk.dir` in `local.properties`:
+Set `JAVA_HOME` (JDK 17 or 21) and `ANDROID_HOME` (Android SDK Platform 35, Build-Tools 35.0.0, NDK `28.2.13676358`, CMake `3.22.1`), or specify `sdk.dir` in `local.properties`:
 ```bash
 chmod +x ./gradlew
 ./gradlew assembleRelease
@@ -54,26 +75,26 @@ chmod +x ./gradlew
 
 ---
 
-## Host Tests (Native C++17 Engine, No Android SDK Required)
+## Native C++17 Host Tests
 
-`app/src/main/cpp/aeroscope/` consists of standalone C++17 headers testable directly with `g++`:
+The core Blackbox decoder and DSP headers (`app/src/main/cpp/aeroscope/`) are pure C++17 with zero Android SDK dependencies and can be tested directly on a desktop host with `g++`:
 
 ```bash
-tests/host/run_tests.sh                 # Synthetic step-response grading assertions
-tests/host/run_tests.sh flight.BBL ...  # Regression run on real flight logs
+tests/host/run_tests.sh                 # Synthetic step-response grading & overshoot accuracy assertions
+tests/host/run_tests.sh flight.BBL ...  # Regression summary on real Blackbox logs
 ```
 
-### Step Response v2 High-Excitation Window Selection & Quality Grading
+### Step Response v2 Window Selection & Quality Grading
 
-To keep 100+ gentle cruising windows (low >10 Hz stick energy, aerodynamic disturbances) from diluting high-frequency coherence of sharp freestyle snaps, `ComputeStepResponseV2` applies **75% overlapping Hann windows + high stick-slew (`rmsSlew ≥ 350 deg/s²`) preference** and gates overshoot confidence strictly:
+To prevent gentle cruising segments (low high-frequency stick excitation mixed with aerodynamic turbulence) from diluting the coherence of sharp freestyle snaps, `ComputeStepResponseV2` uses **75% overlapping Hann windows with high stick-slew (`rmsSlew ≥ 350 deg/s²`) prioritization** and enforces strict confidence grades before allowing overshoot-based PID prescriptions:
 
 | Grade | Windows | fTrust | meanCoh | NonCausal |
 |-------|---------|--------|---------|-----------|
-| A | ≥16 | ≥45 Hz | ≥0.75 | ≤0.05 |
-| B | ≥8 | ≥22 Hz | ≥0.50 | ≤0.12 |
-| C | Others (plot reference only; excluded from overshoot CLI prescriptions) |
+| **A** | ≥ 16 | ≥ 45 Hz | ≥ 0.75 | ≤ 0.05 |
+| **B** | ≥ 8 | ≥ 22 Hz | ≥ 0.50 | ≤ 0.12 |
+| **C** | Others (for visual curve reference only; excluded from overshoot CLI prescriptions) |
 
-See [tests/host/README.md](tests/host/README.md) for benchmark results and accuracy assertions.
+See [tests/host/README.md](tests/host/README.md) for detailed test cases and validation notes.
 
 ---
 
@@ -81,9 +102,9 @@ See [tests/host/README.md](tests/host/README.md) for benchmark results and accur
 
 > **⚠️ ALWAYS REMOVE ALL PROPELLERS (PROPS OFF) BEFORE CONNECTING TO A FLIGHT CONTROLLER!**
 >
-> - This tool directly performs **SPI Flash erases**, **PID / filter writes**, and **CLI `save` reboots** over USB OTG. Improper tuning values or underlying hardware faults can cause motor overheating, burnout, or loss of control (crash).
-> - Users are solely responsible for verifying airframe hardware integrity (propellers, motor bearings, frame screws) and reviewing the parameter preview before writing, followed by low-altitude hover and motor-temperature finger checks in a safe, open area.
-> - This software is provided **"AS IS"** under the GNU GPLv3 without warranty of any kind; all risks and liabilities from tuning and flight testing rest solely with the user.
+> - This app performs **SPI Flash erases**, **PID / filter parameter writes**, and **CLI `save` reboots** directly over USB OTG. Improper tuning parameters or mechanical defects can cause motor overheating, smoke/burnout, or loss of control.
+> - Always inspect airframe hardware (propellers, motor bearings, frame bolts) and review the parameter diff before writing to your flight controller. Test every tune change cautiously with a brief hover and finger-touch motor temperature check in a safe, open area.
+> - This software is provided **"AS IS"** under the GNU GPLv3 without warranty of any kind. All risks and liabilities arising from tuning and flight operations rest solely with the user.
 
 ---
 
@@ -91,4 +112,4 @@ See [tests/host/README.md](tests/host/README.md) for benchmark results and accur
 
 Copyright (C) 2026 [johnsontylu](https://github.com/johnsontylu)
 
-This project is open source under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for the full license text and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party component notices.
+Released under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for full terms and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party open-source attributions.

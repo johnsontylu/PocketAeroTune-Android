@@ -149,7 +149,7 @@ class BblStorageRepository(
             .substringBeforeLast('.')
             .replace(Regex("[^A-Za-z0-9_\\-]"), "_")
             .ifEmpty { "Blackbox" }
-        val suffix = if (logIndex > 1) "_Log${logIndex}_AeroScope.html" else "_AeroScope.html"
+        val suffix = if (logIndex > 1) "_Log${logIndex}_Report.html" else "_Report.html"
         return File(internalReportsDir, "$base$suffix")
     }
 

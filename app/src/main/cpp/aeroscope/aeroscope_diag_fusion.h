@@ -922,7 +922,7 @@ public:
 
     std::ostringstream cli;
     if (!rep.cliChanges.empty()) {
-      cli << "# AeroScope V2 single-priority prescription. Verify active PID profile first.\r\n";
+      cli << "# Pocket AeroTune objective single-priority prescription. Verify active PID profile first.\r\n";
       for (const auto& c : rep.cliChanges) {
         cli << "set " << c.parameter << " = " << c.suggestedValue << "\r\n";
       }
@@ -1155,11 +1155,11 @@ public:
                           "回授響應偏軟或高油門 TPA 偏鈍（若覺得慢可選「不跟手」）"));
       }
       if (hints.empty()) {
-        out.pilotFeelHint = Fmt(L("AeroScope metrics look healthy (%d/100): pick \"4. Locked-In OK\" if footage feels good!",
-                                  "AeroScope 客觀指標健康 (%d/100)：若飛行畫面滿意可直接選「4. 畫面鎖定穩定」！"),
+        out.pilotFeelHint = Fmt(L("Diagnostic metrics look healthy (%d/100): pick \"4. Locked-In OK\" if footage feels good!",
+                                  "客觀頻譜指標健康 (%d/100)：若飛行畫面滿意可直接選「4. 畫面鎖定很穩」！"),
                                 rep.healthScore);
       } else {
-        std::string joined = L("AeroScope Objective Reference: ", "AeroScope 客觀參照：");
+        std::string joined = L("Diagnostic Reference: ", "客觀診斷參照：");
         for (size_t i = 0; i < hints.size(); ++i) {
           if (i > 0) joined += L(" | ", " ｜ ");
           joined += hints[i];
@@ -1179,7 +1179,7 @@ public:
     if (rep.mechanicalSevere) {
       out.hardwareGateBlocked = true;
       out.hardwareGateMessage = L("[Hardware Safety Gate] Critical raw mechanical vibration detected. Replace damaged props, check motor bearings & frame screws first — software tuning locked to avoid masking hardware faults!",
-                                  "【硬體安全閘門】AeroScope 偵測到嚴重原始機械震動（Crit），請先更換受損槳葉、檢查馬達與機臂螺絲，本次已鎖定軟體調參避免掩蓋故障！");
+                                  "【硬體安全閘門】偵測到嚴重原始機械震動（Crit），請先更換受損槳葉、檢查馬達與機臂螺絲，本次已鎖定軟體調參避免掩蓋故障！");
       out.safetyBanners.push_back(SafetyBanner{out.hardwareGateMessage, true});
       out.rootCauseTitle  = L("Excessive Mechanical Vibration — Tuning Paused", "硬體機械震動過高 — 暫停軟體調參");
       out.rootCauseDetail = !dsp.vibAnalysis.suspectMotorNote.empty()
@@ -1249,7 +1249,7 @@ public:
         out.primaryItems.push_back(MakeCli(
             boostKey, std::to_string(curBoost), std::to_string(newBoost),
             L("FF-separated T0 is clean; lower FF Boost to stop initial kick without adding motor heat",
-              "AeroScope 分離確認過衝來自 FF 前衝（純回授 T0 正常），調降 FF Boost 消除回彈且不增加馬達發熱")));
+              "分離分析確認過衝來自 FF 前衝（純回授 T0 正常），調降 FF Boost 消除回彈且不增加馬達發熱")));
         out.rootCauseTitle  = L("Root Cause: Feedforward Initial Kick (Not P/D Underdamping)",
                                 "成因判定：Feedforward 起手前衝（非 P/D 欠阻尼）");
         out.rootCauseDetail = L("Feedback-only curve T0 shows zero overshoot, so P/D are kept unchanged and feedforward_boost is trimmed instead.",
@@ -1265,8 +1265,8 @@ public:
           touchedItermInPrimary = true;
           out.rootCauseTitle  = L("Root Cause: 100–400ms Slow I-Term Windup Bounce",
                                   "成因判定：100–400ms I-Term 累積慢速回彈");
-          out.rootCauseDetail = Fmt(L("AeroScope caught %d slow bounce(s) with clean T0 ringing; lowered iterm_relax_cutoff at the source.",
-                                      "AeroScope 抓到 %d 次急停慢回彈且純回授 T0 無快振鈴，改下調 iterm_relax_cutoff 治本。"),
+          out.rootCauseDetail = Fmt(L("Detected %d slow bounce(s) with clean T0 ringing; lowered iterm_relax_cutoff at the source.",
+                                      "偵測到 %d 次急停慢回彈且純回授 T0 無快振鈴，改下調 iterm_relax_cutoff 治本。"),
                                     dsp.agIterm.slowBounceCount);
         }
       }
@@ -1372,7 +1372,7 @@ public:
           out.primaryItems.push_back(MakeCli(
               "tpa_rate", std::to_string(tpaRate), std::to_string(newTpa),
               L("High-throttle H2 lag increases sharply while HF noise is clean; relax excessive TPA",
-                "AeroScope 偵測高油門 H2 延遲顯著變鈍且噪聲乾淨，放寬過度的 TPA 衰減")));
+                "偵測高油門 H2 延遲顯著變鈍且噪聲乾淨，放寬過度的 TPA 衰減")));
           touchedTpaInPrimary = true;
           out.rootCauseTitle  = L("Root Cause: Excessive High-Throttle TPA Attenuation",
                                   "成因判定：高油門 TPA 衰減過度導致大油門變鈍");

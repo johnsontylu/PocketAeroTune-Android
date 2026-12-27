@@ -1,4 +1,4 @@
-# Host Tests (AeroScope native engine)
+# Host Tests (Native C++17 Blackbox DSP Engine)
 
 Pure C++17 tests for `app/src/main/cpp/aeroscope/`. Build and run with
 g++ only — no Android SDK, NDK, or Gradle required.

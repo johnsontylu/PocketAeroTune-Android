@@ -125,7 +125,7 @@ public:
 
     sb << "<!DOCTYPE html><html lang='" << (isZhHant ? "zh-Hant" : "en") << "'><head><meta charset='UTF-8'>\n"
        << "<meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'>\n"
-       << "<title>" << L("AeroScope V2 Evaluation Report - ", "AeroScope V2 評估報告 - ") << H(log.craftName) << " (" << H(fileName) << ")</title>\n"
+       << "<title>" << L("Pocket AeroTune Deep Flight Diagnostics - ", "Pocket AeroTune 深度頻譜診斷報告 - ") << H(log.craftName) << " (" << H(fileName) << ")</title>\n"
        << "<style>\n"
        << ":root{--bg:#090d14;--card:#121a26;--card2:#192434;--bd:#24344b;--txt:#f1f5f9;--mut:#94a3b8;--acc:#00e5ff;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--pur:#a855f7}\n"
        << "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,'Segoe UI','Microsoft JhengHei',sans-serif;line-height:1.5;font-size:13.5px}\n"
@@ -155,7 +155,7 @@ public:
 
     // Header
     sb << "<div class='hdr'><div>"
-       << "<h1>" << L("AeroScope V2 Diagnostic Report — ", "AeroScope V2 深度診斷報告 — ") << H(log.craftName) << "</h1>"
+       << "<h1>" << L("Deep Flight Diagnostics — ", "深度頻譜診斷報告 — ") << H(log.craftName) << "</h1>"
        << "<div class='sub'>" << L("File: ", "檔案：") << H(fileName) << " (Log #" << log.logIndex << ")"
        << L(" | FC: ", " ｜ 飛控：") << H(log.board)
        << L(" | Firmware: ", " ｜ 韌體：") << H(log.firmware)

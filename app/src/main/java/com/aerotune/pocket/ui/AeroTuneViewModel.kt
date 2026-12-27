@@ -86,7 +86,7 @@ class AeroTuneViewModel(application: Application) : AndroidViewModel(application
     init {
         logger.log(
             "APP",
-            "Pocket AeroTune v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) x AeroScope V2 engine initialized."
+            "Pocket AeroTune v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) native DSP engine initialized."
         )
         usbSerial.startMonitoring()
         refreshSavedBackups()
@@ -201,7 +201,7 @@ class AeroTuneViewModel(application: Application) : AndroidViewModel(application
             }
             storageRepo.exportHtmlReportToPublicDownloads(finalHtmlFile)
             logger.log(
-                "AEROSCOPE",
+                "DIAG",
                 "${eval.summaryText} (Log #${eval.selectedLogIndex}/${eval.logs.size}, ${eval.elapsedMs.toInt()}ms)"
             )
             return@withContext eval.copy(htmlReportFile = finalHtmlFile)

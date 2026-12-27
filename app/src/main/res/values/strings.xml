@@ -23,7 +23,7 @@
     <string name="step_num_5">5 / 5</string>
 
     <string name="step1_title">Blackbox Backup &amp; Quick Screen</string>
-    <string name="step_report_title">AeroScope V2 Evaluation Report</string>
+    <string name="step_report_title">Deep Flight Diagnostics Report</string>
     <string name="step2_title">Confirm Flight Style</string>
     <string name="step3_title">Confirm Pilot Feel</string>
     <string name="step4_title">Finger-Touch Motor Temp Safety Lock</string>
@@ -39,8 +39,8 @@
     <string name="bbl_summary_stats">Valid Frames: %1$,d  |  Rate: %2$.0f Hz  |  Impacts Excl.: %3$d  |  Drops: %4$d</string>
     <string name="bbl_summary_empty">No Blackbox loaded yet. Read from FC over USB or load an existing .BBL file to begin.</string>
 
-    <!-- Home AeroScope Shortcut Card -->
-    <string name="home_aeroscope_ready_title">AeroScope Report Ready — %1$s</string>
+    <!-- Home Deep Diagnostics Shortcut Card -->
+    <string name="home_aeroscope_ready_title">Deep Flight Diagnostics Ready — %1$s</string>
     <string name="home_aeroscope_ready_sub">Health %1$d / 100 · %2$s | Class: %3$s | Active Flight %4$.1fs</string>
     <string name="btn_open_aeroscope_report">View Report &amp; Interactive Charts</string>
 
@@ -76,7 +76,7 @@
     <!-- Progress Dialog: Download / Analysis -->
     <string name="progress_connecting_fc">Connecting to Flight Controller via USB...</string>
     <string name="progress_reading_bbl_title">Reading Blackbox Flash (%1$s)</string>
-    <string name="progress_parsing_bbl_title">Running AeroScope V2 Spectral &amp; Step Analysis...</string>
+    <string name="progress_parsing_bbl_title">Running Deep Spectral &amp; Step Diagnostics...</string>
     <string name="progress_bytes_format">%1$d%%  (%2$s / %3$s)</string>
     <string name="progress_speed_format">Speed: %1$.1f KB/s  |  Valid Frames: %2$,d</string>
     <string name="progress_keep_connected_hint">Screen kept awake. Do not unplug USB cable until finished.</string>
@@ -86,7 +86,7 @@
     <string name="dialog_erase_from_home_title">Confirm Erase FC Blackbox Flash?</string>
     <string name="dialog_erase_saved_path">Saved to Downloads/PocketAeroTune/%1$s</string>
     <string name="dialog_erase_parsed_summary">Valid Frames %1$,d (Peak %2$.0f deg/s, Speed %3$.1f KB/s)</string>
-    <string name="dialog_erase_aeroscope_score">AeroScope Health Score: %1$d / 100 · %2$s</string>
+    <string name="dialog_erase_aeroscope_score">Flight Health Score: %1$d / 100 · %2$s</string>
     <string name="dialog_erase_fc_used">Current FC Flash Used: %1$s</string>
     <string name="dialog_erase_fc_connect_hint">Will connect to FC and erase chip (~15–35s to wait for SPI Flash Ready).</string>
     <string name="dialog_erase_prompt">Erase FC Blackbox flash now so it is ready for the next flight?</string>
@@ -113,7 +113,7 @@
     <string name="action_delete_file">Delete</string>
     <string name="btn_close">Close</string>
 
-    <!-- AeroScope V2 Evaluation Report Screen -->
+    <!-- Deep Flight Diagnostics Report Screen -->
     <string name="report_tab_summary">Diagnostic Summary</string>
     <string name="report_tab_charts">Interactive Charts (Step/PSD/2D)</string>
     <string name="report_multilog_label">Select Log:</string>
@@ -141,7 +141,7 @@
     <string name="sev_warn">Warn</string>
     <string name="sev_critical">Crit</string>
 
-    <string name="report_obj_cli_header">AeroScope Objective Single-Priority CLI</string>
+    <string name="report_obj_cli_header">Objective Single-Priority Reference CLI</string>
     <string name="btn_copy_cli">Copy CLI</string>
     <string name="btn_copy_json">Copy JSON</string>
     <string name="btn_share_html">Export / Share HTML</string>
@@ -156,7 +156,7 @@
     <string name="style_freestyle_desc">Includes snap rolls/flips, power loops, and dives into propwash. Enables the full ±11%% envelope to tighten stiffness and damping.</string>
 
     <!-- Step 3: Pilot Feel -->
-    <string name="step3_question">Compare with the AeroScope report above and pick the main feel issue to improve:</string>
+    <string name="step3_question">Compare with the diagnostic hint above and pick the main feel issue to improve:</string>
     <string name="step3_context_strip">Quick Metrics — OS: %1$.1f%% | Delay: %2$.1fms | PW: %3$.1fdB | Noise: %4$.1fdB</string>
     <string name="feel_bounceback_title">1. Bounceback on Snap Stops</string>
     <string name="feel_bounceback_desc">Rebound or oscillation right after fast rolls/flips (engine separates FF kick, slow I-term bounce, and true underdamping).</string>
@@ -243,14 +243,14 @@
     <string name="about_version_label">App Version</string>
     <string name="about_version_value">v%1$s (Build %2$d)</string>
     <string name="about_engine_label">Analysis Engine</string>
-    <string name="about_engine_value">AeroScope V2 (C++17 Native)</string>
+    <string name="about_engine_value">Deep Flight Diagnostics (C++17 Native DSP)</string>
     <string name="about_offline_label">Network &amp; Privacy</string>
     <string name="about_offline_value">100% Offline (No INTERNET permission)</string>
     <string name="about_license_label">Open Source License</string>
     <string name="about_license_value">GNU GPLv3 · Copyright (C) 2026 johnsontylu</string>
-    <string name="about_third_party_note">Free software licensed under GNU GPLv3 with no warranty. Uses usb-serial-for-android (LGPL-2.1) and Betaflight / Blackbox-compatible protocols (GPLv3).</string>
+    <string name="about_third_party_note">Free software licensed under GNU GPLv3 with no warranty. Uses usb-serial-for-android (MIT) and Betaflight / Blackbox-compatible protocols (GPLv3).</string>
     <string name="about_repo_label">GitHub Repository</string>
     <string name="about_repo_url">https://github.com/johnsontylu/PocketAeroTune-Android</string>
     <string name="btn_copy_repo_url">Copy GitHub URL</string>
-    <string name="logs_version_header">Pocket AeroTune v%1$s (%2$d) · AeroScope V2</string>
+    <string name="logs_version_header">Pocket AeroTune v%1$s (%2$d) · C++17 Native DSP</string>
 </resources>
