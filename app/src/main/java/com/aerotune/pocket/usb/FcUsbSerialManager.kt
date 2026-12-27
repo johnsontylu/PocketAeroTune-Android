@@ -52,9 +52,16 @@ class FcUsbSerialManager(
         data class OpenError(val reason: String) : ConnectOutcome
     }
 
+    sealed interface CliAbortReason {
+        data object EnterCliFailed : CliAbortReason
+        data class ProfileSwitchFailed(val profileIndex: Int) : CliAbortReason
+        data class ParameterRejected(val parameter: String, val value: String) : CliAbortReason
+        data object SliderApplyFailed : CliAbortReason
+    }
+
     sealed interface CliApplyOutcome {
         data class Success(val appliedCount: Int, val profileNumber: Int) : CliApplyOutcome
-        data class AbortedRollback(val reason: String) : CliApplyOutcome
+        data class AbortedRollback(val reason: CliAbortReason) : CliApplyOutcome
         data object ConnectionFailed : CliApplyOutcome
     }
 
@@ -97,13 +104,13 @@ class FcUsbSerialManager(
             when (intent?.action) {
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
                     refreshCandidatePresence()
-                    logger.log("USB", "偵測到 USB 裝置插入事件。")
+                    logger.log("USB", "USB device attach event detected.")
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     val dev: UsbDevice? = extractUsbDevice(intent)
                     refreshCandidatePresence()
                     if (dev == null || dev.deviceId == activeDeviceId) {
-                        logger.log("USB", "飛控 USB 裝置已拔除。")
+                        logger.log("USB", "Flight controller USB device detached.")
                         closePortInternal()
                     }
                 }
@@ -183,26 +190,26 @@ class FcUsbSerialManager(
 
         val driver = findCandidateDriver()
         if (driver == null) {
-            logger.log("USB", "找不到相容飛控 VCP/UART 裝置 (目前系統共 ${usbManager.deviceList.size} 個 USB 裝置)。")
+            logger.log("USB", "No compatible FC VCP/UART device found (system sees ${usbManager.deviceList.size} USB device(s)).")
             return ConnectOutcome.NoDeviceFound
         }
 
         val device = driver.device
         val vidPid = String.format(Locale.US, "%04X:%04X", device.vendorId, device.productId)
         val prodName = device.productName?.trim()?.takeIf { it.isNotEmpty() } ?: "USB Serial"
-        logger.log("USB", "發現候選飛控裝置：$prodName ($vidPid)")
+        logger.log("USB", "Candidate FC device found: $prodName ($vidPid)")
 
         if (!usbManager.hasPermission(device)) {
             val granted = requestUsbPermissionSuspend(device)
             if (!granted) {
-                logger.log("USB", "使用者未授予 USB 權限 ($vidPid)。")
+                logger.log("USB", "USB permission denied by user ($vidPid).")
                 return ConnectOutcome.PermissionDenied
             }
         }
 
         val connection = usbManager.openDevice(device)
         if (connection == null) {
-            logger.log("USB", "usbManager.openDevice($vidPid) 傳回 null。")
+            logger.log("USB", "usbManager.openDevice($vidPid) returned null.")
             return ConnectOutcome.OpenError("openDevice failed")
         }
 
@@ -224,7 +231,7 @@ class FcUsbSerialManager(
                 port.dtr = true
                 port.rts = true
             } catch (e: Exception) {
-                logger.log("USB", "設定 DTR/RTS 備註：${e.message}")
+                logger.log("USB", "DTR/RTS note: ${e.message}")
             }
             delay(80)
             drainInputLocked(port)
@@ -233,10 +240,10 @@ class FcUsbSerialManager(
             activeDeviceId = device.deviceId
             activeDeviceSummary = "$prodName ($vidPid)"
             _isPortConnected.value = true
-            logger.log("USB", "已開啟序列埠 $activeDeviceSummary @ 115200 8N1 (DTR=1, RTS=1)")
+            logger.log("USB", "Serial port opened: $activeDeviceSummary @ 115200 8N1 (DTR=1, RTS=1)")
             ConnectOutcome.Connected(activeDeviceSummary)
         } catch (e: Exception) {
-            logger.log("USB", "開啟序列埠失敗：${e.message}")
+            logger.log("USB", "Failed to open serial port: ${e.message}")
             try {
                 port.close()
             } catch (_: Exception) {
@@ -363,11 +370,11 @@ class FcUsbSerialManager(
         try {
             port.write(txPacket, min(timeoutMs.toInt(), 1000))
         } catch (e: IOException) {
-            logger.log("MSP", "USB 寫入失敗 (cmd=$cmd)：${e.message}")
+            logger.log("MSP", "USB write failed (cmd=$cmd): ${e.message}")
             closePortInternal()
             return MspReply(ok = false)
         } catch (e: Exception) {
-            logger.log("MSP", "USB 寫入例外 (cmd=$cmd)：${e.message}")
+            logger.log("MSP", "USB write exception (cmd=$cmd): ${e.message}")
             return MspReply(ok = false)
         }
 
@@ -385,7 +392,7 @@ class FcUsbSerialManager(
             val nRead = try {
                 port.read(usbReadScratch, min(remaining, 120))
             } catch (e: IOException) {
-                logger.log("MSP", "USB 讀取失敗 (cmd=$cmd)：${e.message}")
+                logger.log("MSP", "USB read failed (cmd=$cmd): ${e.message}")
                 closePortInternal()
                 return MspReply(ok = false)
             } catch (e: Exception) {
@@ -512,7 +519,7 @@ class FcUsbSerialManager(
                         state = ParseState.IDLE
                         if (curCrc == b && curCmd == cmd) {
                             if (curIsError) {
-                                logger.log("MSP", "飛控回傳 MSP 錯誤幀 (!) cmd=$cmd")
+                                logger.log("MSP", "FC returned MSP error frame (!) cmd=$cmd")
                                 return MspReply(ok = false, isErrorFrame = true)
                             }
                             val copyLen = min(curSize, MAX_MSP_RX_PAYLOAD)
@@ -612,7 +619,7 @@ class FcUsbSerialManager(
         }
 
         if (!pidOk) {
-            logger.log("MSP", "queryFcStatus 失敗：未收到有效 MSP_PID 回應。")
+            logger.log("MSP", "queryFcStatus failed: no valid MSP_PID response.")
             return null
         }
 
@@ -634,7 +641,7 @@ class FcUsbSerialManager(
         )
         logger.log(
             "MSP",
-            "機型=${updated.craftName} (${updated.variant} ${updated.verMajor}.${updated.verMinor}.${updated.verPatch}) " +
+            "Craft=${updated.craftName} (${updated.variant} ${updated.verMajor}.${updated.verMinor}.${updated.verPatch}) " +
                 "Prof=#${updated.activePidProfile + 1} R=${roll.p}/${roll.i}/${roll.d} P=${pitch.p}/${pitch.i}/${pitch.d} " +
                 "Flash=${flashUsed / 1024}KB/${flashTotal / 1024}KB (ready=$flashReady)"
         )
@@ -704,13 +711,13 @@ class FcUsbSerialManager(
                             useV2 = false
                             maxChunk = 240
                             reqChunk = min(maxChunk.toLong(), totalBytes - addr).toInt()
-                            logger.log("BBL", "MSPv2 4KB 首包無回應，自動降級為 MSPv1 (240B)")
+                            logger.log("BBL", "MSPv2 4KB first packet timed out; falling back to MSPv1 (240B)")
                         }
                     }
 
                     val validReply = reply
                     if (validReply == null) {
-                        logger.log("BBL", "讀取逾時中止 addr=$addr / $totalBytes (useV2=$useV2)")
+                        logger.log("BBL", "Read timeout abort addr=$addr / $totalBytes (useV2=$useV2)")
                         break
                     }
 
@@ -744,7 +751,7 @@ class FcUsbSerialManager(
                     }
                 }
             } catch (e: Exception) {
-                logger.log("BBL", "下載過程發生例外：${e.message}")
+                logger.log("BBL", "Download exception: ${e.message}")
             }
 
             val savedFile = writer.finishAndExport()
@@ -755,9 +762,9 @@ class FcUsbSerialManager(
 
             logger.log(
                 "BBL",
-                "下載完成：$addr / $totalBytes B，耗時 ${String.format(Locale.US, "%.1f", elapsedMs / 1000f)}s " +
+                "Download complete: $addr / $totalBytes B in ${String.format(Locale.US, "%.1f", elapsedMs / 1000f)}s " +
                     "(${String.format(Locale.US, "%.1f", speedKbps)} KB/s, $protoLabel, retries=$retryTotal, " +
-                    "validFrames=${analysis.validFrameCount}, 檔案=${savedFile?.name ?: "none"})"
+                    "validFrames=${analysis.validFrameCount}, file=${savedFile?.name ?: "none"})"
             )
 
             if (addr <= 0L && savedFile == null) {
@@ -790,10 +797,10 @@ class FcUsbSerialManager(
             var fc = queryFcStatusLocked(baseFc) ?: baseFc
             logger.log(
                 "ERASE",
-                "抹除前檢查：ready=${fc.flashReady} used=${fc.flashUsedBytes} total=${fc.flashTotalBytes}"
+                "Pre-erase check: ready=${fc.flashReady} used=${fc.flashUsedBytes} total=${fc.flashTotalBytes}"
             )
             if (fc.flashReady && fc.flashUsedBytes == 0L && fc.flashTotalBytes > 0L) {
-                logger.log("ERASE", "Flash 已經是空的。")
+                logger.log("ERASE", "Flash is already empty.")
                 return@withLock true to fc
             }
 
@@ -839,13 +846,13 @@ class FcUsbSerialManager(
                     }
 
                     if (ready && used == 0L && (ackOk || elapsedMs >= 800L)) {
-                        logger.log("ERASE", "抹除完成，耗時 ${elapsedMs}ms (ready=$ready used=$used)")
+                        logger.log("ERASE", "Erase complete in ${elapsedMs}ms (ready=$ready used=$used)")
                         return@withLock true to fc
                     }
 
                     if (!ackOk && !retriedErase && ready && used > 0L && elapsedMs >= 3000L) {
                         retriedErase = true
-                        logger.log("ERASE", "3 秒未啟動抹除，補送一次 MSP_DATAFLASH_ERASE...")
+                        logger.log("ERASE", "Erase not started after 3s; resending MSP_DATAFLASH_ERASE...")
                         val retryReply = exchangeMspLocked(false, AeroTuneNative.MSP_DATAFLASH_ERASE, null, 3000)
                         ackOk = retryReply.ok
                         if (retryReply.isErrorFrame) {
@@ -861,7 +868,7 @@ class FcUsbSerialManager(
                 delay(400)
             }
 
-            logger.log("ERASE", "抹除等待逾時 (${SystemClock.elapsedRealtime() - t0}ms)")
+            logger.log("ERASE", "Erase wait timeout (${SystemClock.elapsedRealtime() - t0}ms)")
             false to fc
         }
     }
@@ -875,7 +882,7 @@ class FcUsbSerialManager(
 
                 val readReply = exchangeMspLocked(false, AeroTuneNative.MSP_PID, null, 350)
                 if (!readReply.ok || readReply.payload.size < 9) {
-                    logger.log("MSP", "writePidOnly 中止：無法讀取現有 MSP_PID。")
+                    logger.log("MSP", "writePidOnly aborted: failed to read current MSP_PID.")
                     return@withLock null
                 }
 
@@ -899,14 +906,14 @@ class FcUsbSerialManager(
 
                 val setReply = exchangeMspLocked(false, AeroTuneNative.MSP_SET_PID, pidPayload, 500)
                 if (!setReply.ok) {
-                    logger.log("MSP", "MSP_SET_PID 失敗。")
+                    logger.log("MSP", "MSP_SET_PID failed.")
                     return@withLock null
                 }
 
                 val eepromReply = exchangeMspLocked(false, AeroTuneNative.MSP_EEPROM_WRITE, null, 1000)
                 logger.log(
                     "MSP",
-                    "MSP 寫入 PID 至 Prof #${proposed.activePidProfile + 1}: setOk=${setReply.ok} eepromOk=${eepromReply.ok} " +
+                    "MSP PID write to Prof #${proposed.activePidProfile + 1}: setOk=${setReply.ok} eepromOk=${eepromReply.ok} " +
                         "R=${proposed.roll.p}/${proposed.roll.i}/${proposed.roll.d} " +
                         "P=${proposed.pitch.p}/${proposed.pitch.i}/${proposed.pitch.d}"
                 )
@@ -947,8 +954,8 @@ class FcUsbSerialManager(
                 }
             }
             if (!cliEntered) {
-                logger.log("CLI", "無法進入飛控 CLI 模式（請確認飛機處於未解鎖 Disarmed 狀態）。")
-                return@withLock CliApplyOutcome.AbortedRollback("無法進入飛控 CLI 模式")
+                logger.log("CLI", "Failed to enter FC CLI mode (ensure quad is disarmed).")
+                return@withLock CliApplyOutcome.AbortedRollback(CliAbortReason.EnterCliFailed)
             }
 
             // 2. Verify active PID profile using READ-ONLY "profile" query (ZERO buzzer beep!).
@@ -961,7 +968,9 @@ class FcUsbSerialManager(
                 val profResp = sendCliLineAndWaitPromptLocked(port, "profile $targetProfileIdx", 1000L)
                 if (profResp == null || hasCliError(profResp)) {
                     abortCliWithoutSaveLocked(port)
-                    return@withLock CliApplyOutcome.AbortedRollback("切換 profile $targetProfileIdx 失敗")
+                    return@withLock CliApplyOutcome.AbortedRollback(
+                        CliAbortReason.ProfileSwitchFailed(targetProfileIdx)
+                    )
                 }
                 switchedProfile = true
             }
@@ -972,9 +981,11 @@ class FcUsbSerialManager(
                 val resp = sendCliLineAndWaitPromptLocked(port, cmd, 1200L)
                 logger.log("CLI", "TX: $cmd -> RX: ${resp?.replace('\r', ' ')?.replace('\n', ' ')?.trim()}")
                 if (resp == null || hasCliError(resp) || !resp.contains("set to", ignoreCase = true)) {
-                    logger.log("CLI", "參數驗證未通過 ($cmd)，執行 exit 原子回滾（不寫入 EEPROM）！")
+                    logger.log("CLI", "Parameter verification failed ($cmd); executing atomic exit rollback (EEPROM untouched)!")
                     abortCliWithoutSaveLocked(port)
-                    return@withLock CliApplyOutcome.AbortedRollback("飛控拒絕參數 ${item.parameter} = ${item.suggestedValue}")
+                    return@withLock CliApplyOutcome.AbortedRollback(
+                        CliAbortReason.ParameterRejected(item.parameter, item.suggestedValue)
+                    )
                 }
             }
 
@@ -984,7 +995,7 @@ class FcUsbSerialManager(
                 logger.log("CLI", "TX: simplified_tuning apply -> RX: ${applyResp?.trim()}")
                 if (applyResp == null || hasCliError(applyResp)) {
                     abortCliWithoutSaveLocked(port)
-                    return@withLock CliApplyOutcome.AbortedRollback("simplified_tuning apply 執行失敗")
+                    return@withLock CliApplyOutcome.AbortedRollback(CliAbortReason.SliderApplyFailed)
                 }
             }
 
@@ -999,7 +1010,7 @@ class FcUsbSerialManager(
             return@withLock try {
                 val saveBytes = "save\r\n".toByteArray(Charsets.US_ASCII)
                 port.write(saveBytes, 1000)
-                logger.log("CLI", "已送出 save，等待飛控寫入 EEPROM 並完成重啟（最長 4.5s）...")
+                logger.log("CLI", "Sent save; waiting up to 4.5s for EEPROM write and FC reboot...")
 
                 val drainSb = StringBuilder()
                 val drainBuf = ByteArray(512)
@@ -1009,7 +1020,7 @@ class FcUsbSerialManager(
                         port.read(drainBuf, 150)
                     } catch (_: IOException) {
                         // Expected: FC executed systemReset() and disconnected USB VCP cleanly!
-                        logger.log("CLI", "飛控已完成 systemReset() 重啟並斷開舊 VCP 連線。")
+                        logger.log("CLI", "FC completed systemReset() reboot and closed VCP link.")
                         break
                     } catch (_: Exception) {
                         break
@@ -1026,7 +1037,7 @@ class FcUsbSerialManager(
 
                 logger.log(
                     "CLI",
-                    "CLI 寫入完成：共套用 ${items.size} 項參數至 Profile #${targetProfileIdx + 1} " +
+                    "CLI commit complete: applied ${items.size} item(s) to Profile #${targetProfileIdx + 1} " +
                         "(RX: ${drainSb.toString().replace('\r', ' ').replace('\n', ' ').trim()})"
                 )
                 closePortInternal()

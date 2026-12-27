@@ -510,6 +510,11 @@ struct DiagnosticReport {
   std::string compactJson;
 };
 
+struct SafetyBanner {
+  std::string text;
+  bool        isDanger = false;
+};
+
 // Unified AeroScope V2 x Pocket AeroTune Fusion Result
 struct FusedPrescriptionResult {
   bool        hardwareGateBlocked  = false;
@@ -534,7 +539,7 @@ struct FusedPrescriptionResult {
 
   std::vector<CliChangeItem> primaryItems;
   std::vector<CliChangeItem> optionalItems;
-  std::vector<std::string>   safetyBanners;
+  std::vector<SafetyBanner>  safetyBanners;
 };
 
 } // namespace aeroscope

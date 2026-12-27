@@ -190,9 +190,15 @@ Java_com_aerotune_pocket_jni_AeroTuneNative_nativeRunAeroScopeAnalysis(
     jstring jBblPath,
     jstring jDisplayName,
     jint requestedLogIndex,
-    jstring jHtmlOutPath) {
+    jstring jHtmlOutPath,
+    jboolean jIsZhHant) {
+  const bool isZhHant = (jIsZhHant == JNI_TRUE);
   if (handle == 0 || jBblPath == nullptr) {
-    return StdStringToUtf8Bytes(env, "{\"ok\":false,\"error\":\"無效的分析控制代碼\"}");
+    return StdStringToUtf8Bytes(
+        env,
+        isZhHant
+            ? "{\"ok\":false,\"error\":\"無效的分析控制代碼\"}"
+            : "{\"ok\":false,\"error\":\"Invalid analyzer handle\"}");
   }
   auto* session = reinterpret_cast<NativeSession*>(handle);
   const std::string bblPath     = JStringToStdString(env, jBblPath);
@@ -205,22 +211,27 @@ Java_com_aerotune_pocket_jni_AeroTuneNative_nativeRunAeroScopeAnalysis(
   aeroscope::BblDecoder::MultiLogScanResult scan;
   aeroscope::BblLogData targetLog;
   const bool decodedOk = aeroscope::BblDecoder::DecodeBestOrTargetLog(
-      bblPath, static_cast<int>(requestedLogIndex), scan, targetLog);
+      bblPath, static_cast<int>(requestedLogIndex), scan, targetLog, isZhHant);
 
   if (!decodedOk) {
     session->hasAeroScope = false;
-    return StdStringToUtf8Bytes(env, "{\"ok\":false,\"error\":\"找不到合法的 Betaflight Blackbox 標頭或無有效資料幀\"}");
+    return StdStringToUtf8Bytes(
+        env,
+        isZhHant
+            ? "{\"ok\":false,\"error\":\"找不到合法的 Betaflight Blackbox 標頭或無有效資料幀\"}"
+            : "{\"ok\":false,\"error\":\"No valid Betaflight Blackbox header or data frames found\"}");
   }
 
-  aeroscope::DspResult dsp = aeroscope::DspEngine::Analyze(targetLog);
-  aeroscope::DiagnosticReport diag = aeroscope::DiagnosticEngine::Evaluate(targetLog, dsp);
+  aeroscope::DspResult dsp = aeroscope::DspEngine::Analyze(targetLog, isZhHant);
+  aeroscope::DiagnosticReport diag = aeroscope::DiagnosticEngine::Evaluate(targetLog, dsp, isZhHant);
 
   const auto t1 = std::chrono::steady_clock::now();
   const double elapsedMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
 
   bool htmlWritten = false;
   if (!htmlOutPath.empty()) {
-    const std::string html = aeroscope::HtmlReportBuilder::Build(displayName, targetLog, dsp, diag, elapsedMs);
+    const std::string html = aeroscope::HtmlReportBuilder::Build(
+        displayName, targetLog, dsp, diag, elapsedMs, isZhHant);
     FILE* hf = std::fopen(htmlOutPath.c_str(), "wb");
     if (hf != nullptr) {
       std::fwrite(html.data(), 1, html.size(), hf);
@@ -351,7 +362,9 @@ Java_com_aerotune_pocket_jni_AeroTuneNative_nativeComputeFusedPrescription(
     jint pilotFeel,
     jint motorTemp,
     jintArray livePids,
-    jboolean isFcConnected) {
+    jboolean isFcConnected,
+    jboolean jIsZhHant) {
+  const bool isZhHant = (jIsZhHant == JNI_TRUE);
   jint pidBuf[9]{45, 80, 40, 47, 84, 46, 45, 80, 0};
   if (livePids != nullptr && env->GetArrayLength(livePids) >= 9) {
     env->GetIntArrayRegion(livePids, 0, 9, pidBuf);
@@ -376,7 +389,8 @@ Java_com_aerotune_pocket_jni_AeroTuneNative_nativeComputeFusedPrescription(
       rPid,
       pPid,
       yPid,
-      isFcConnected == JNI_TRUE);
+      isFcConnected == JNI_TRUE,
+      isZhHant);
 
   using E = aeroscope::DiagnosticEngine;
   std::ostringstream js;
@@ -425,8 +439,12 @@ Java_com_aerotune_pocket_jni_AeroTuneNative_nativeComputeFusedPrescription(
   }
   js << "],\"safetyBanners\":[";
   for (size_t i = 0; i < res.safetyBanners.size(); ++i) {
+    const auto& b = res.safetyBanners[i];
     if (i > 0) js << ",";
-    js << "\"" << E::EscJson(res.safetyBanners[i]) << "\"";
+    js << "{"
+       << "\"text\":\"" << E::EscJson(b.text) << "\","
+       << "\"isDanger\":" << (b.isDanger ? "true" : "false")
+       << "}";
   }
   js << "]}";
 

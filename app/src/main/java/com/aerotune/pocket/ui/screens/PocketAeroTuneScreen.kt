@@ -83,6 +83,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.aerotune.pocket.BuildConfig
 import com.aerotune.pocket.R
 import com.aerotune.pocket.model.AeroScopeEvaluation
 import com.aerotune.pocket.model.AeroScopeFinding
@@ -142,7 +143,9 @@ fun PocketAeroTuneScreen(
     onDismissLogs: () -> Unit,
     onCopyLogs: () -> Unit,
     onExportLogs: () -> Unit,
-    onClearLogs: () -> Unit
+    onClearLogs: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onDismissAbout: () -> Unit
 ) {
     BackHandler(enabled = state.currentStep != WizardStep.STEP_1_METRICS) {
         onNavigateBack()
@@ -159,7 +162,8 @@ fun PocketAeroTuneScreen(
             AeroTopStatusBar(
                 state = state,
                 onQuickSyncFc = onQuickSyncFc,
-                onOpenLogs = onOpenLogs
+                onOpenLogs = onOpenLogs,
+                onOpenAbout = onOpenAbout
             )
         }
     ) { innerPadding ->
@@ -178,7 +182,8 @@ fun PocketAeroTuneScreen(
                     onOpenBblPicker = onOpenBblPicker,
                     onEraseFromHome = onEraseFromHome,
                     onOpenReportScreen = onOpenReportScreen,
-                    onHomeNextClicked = onHomeNextClicked
+                    onHomeNextClicked = onHomeNextClicked,
+                    onOpenAbout = onOpenAbout
                 )
                 WizardStep.STEP_1D_REPORT -> AeroScopeReportScreen(
                     state = state,
@@ -253,13 +258,21 @@ fun PocketAeroTuneScreen(
             onDismiss = onDismissLogs
         )
     }
+
+    if (state.showAboutDialog) {
+        AboutAppDialog(
+            onCopyRepoUrl = onCopyText,
+            onDismiss = onDismissAbout
+        )
+    }
 }
 
 @Composable
 private fun AeroTopStatusBar(
     state: AeroTuneUiState,
     onQuickSyncFc: () -> Unit,
-    onOpenLogs: () -> Unit
+    onOpenLogs: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     val stepBadgeNum = when (state.currentStep) {
         WizardStep.STEP_1_METRICS -> stringResource(R.string.step_num_1)
@@ -290,7 +303,13 @@ private fun AeroTopStatusBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClickLabel = stringResource(R.string.action_about_app)) { onOpenAbout() }
+                    .padding(vertical = 2.dp, horizontal = 2.dp)
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         color = AeroCyan.copy(alpha = 0.16f),
@@ -312,7 +331,15 @@ private fun AeroTopStatusBar(
                         fontWeight = FontWeight.ExtraBold,
                         color = AeroTextPrimary,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = stringResource(R.string.action_about_app),
+                        tint = AeroTextSecondary.copy(alpha = 0.78f),
+                        modifier = Modifier.size(15.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
@@ -394,7 +421,8 @@ private fun Step1MetricsContent(
     onOpenBblPicker: () -> Unit,
     onEraseFromHome: () -> Unit,
     onOpenReportScreen: () -> Unit,
-    onHomeNextClicked: () -> Unit
+    onHomeNextClicked: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     if (isWideScreen) {
         Row(
@@ -431,6 +459,7 @@ private fun Step1MetricsContent(
                     onEraseFromHome = onEraseFromHome,
                     onNextClicked = onHomeNextClicked
                 )
+                HomeVersionFooter(onOpenAbout = onOpenAbout)
             }
         }
     } else {
@@ -455,7 +484,41 @@ private fun Step1MetricsContent(
                 onEraseFromHome = onEraseFromHome,
                 onNextClicked = onHomeNextClicked
             )
+            HomeVersionFooter(onOpenAbout = onOpenAbout)
         }
+    }
+}
+
+@Composable
+private fun HomeVersionFooter(onOpenAbout: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = stringResource(R.string.action_about_app)) { onOpenAbout() }
+            .padding(vertical = 8.dp, horizontal = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Info,
+            contentDescription = null,
+            tint = AeroTextSecondary.copy(alpha = 0.72f),
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = stringResource(
+                R.string.home_version_footer,
+                BuildConfig.VERSION_NAME,
+                BuildConfig.VERSION_CODE
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace,
+            color = AeroTextSecondary.copy(alpha = 0.8f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -1841,11 +1904,10 @@ private fun Step5PrescriptionContent(
 
         // Safety & Sliders Sync Banners
         fused.safetyBanners.forEach { banner ->
-            val isDanger = banner.contains("燙手") || banner.contains("硬體") || banner.contains("鎖死")
             SafetyBanner(
-                text = banner,
-                color = if (isDanger) AeroRed else AeroAmber,
-                icon = if (isDanger) Icons.Default.Lock else Icons.Default.Info
+                text = banner.text,
+                color = if (banner.isDanger) AeroRed else AeroAmber,
+                icon = if (banner.isDanger) Icons.Default.Lock else Icons.Default.Info
             )
         }
 
@@ -2699,12 +2761,24 @@ private fun DiagnosticLogsDialog(
         onDismissRequest = onDismiss,
         containerColor = AeroSurfaceCard,
         title = {
-            Text(
-                text = stringResource(R.string.logs_sheet_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = AeroTextPrimary
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(R.string.logs_sheet_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = AeroTextPrimary
+                )
+                Text(
+                    text = stringResource(
+                        R.string.logs_version_header,
+                        BuildConfig.VERSION_NAME,
+                        BuildConfig.VERSION_CODE
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = AeroTextSecondary
+                )
+            }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2778,4 +2852,157 @@ private fun DiagnosticLogsDialog(
             }
         }
     )
+}
+
+@Composable
+private fun AboutAppDialog(
+    onCopyRepoUrl: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val repoUrl = stringResource(R.string.about_repo_url)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = AeroSurfaceCard,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = null,
+                    tint = AeroCyan,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.about_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = AeroTextPrimary
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    color = AeroSurfaceElevated,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, AeroBorderSubtle),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AboutInfoRow(
+                            label = stringResource(R.string.about_version_label),
+                            value = stringResource(
+                                R.string.about_version_value,
+                                BuildConfig.VERSION_NAME,
+                                BuildConfig.VERSION_CODE
+                            ),
+                            valueColor = AeroCyan,
+                            monospace = true
+                        )
+                        HorizontalDivider(color = AeroBorderSubtle)
+                        AboutInfoRow(
+                            label = stringResource(R.string.about_engine_label),
+                            value = stringResource(R.string.about_engine_value)
+                        )
+                        HorizontalDivider(color = AeroBorderSubtle)
+                        AboutInfoRow(
+                            label = stringResource(R.string.about_offline_label),
+                            value = stringResource(R.string.about_offline_value),
+                            valueColor = AeroEmerald
+                        )
+                        HorizontalDivider(color = AeroBorderSubtle)
+                        AboutInfoRow(
+                            label = stringResource(R.string.about_license_label),
+                            value = stringResource(R.string.about_license_value)
+                        )
+                    }
+                }
+
+                Text(
+                    text = stringResource(R.string.about_third_party_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AeroTextSecondary
+                )
+
+                Surface(
+                    color = AeroBgDeep,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, AeroBorderSubtle),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.about_repo_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = AeroCyan
+                        )
+                        Text(
+                            text = repoUrl,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = AeroTextPrimary
+                        )
+                        OutlinedButton(
+                            onClick = { onCopyRepoUrl(repoUrl) },
+                            border = BorderStroke(1.dp, AeroCyan.copy(alpha = 0.5f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = null,
+                                tint = AeroCyan,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.btn_copy_repo_url),
+                                color = AeroCyan,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.btn_close), color = AeroCyan)
+            }
+        }
+    )
+}
+
+@Composable
+private fun AboutInfoRow(
+    label: String,
+    value: String,
+    valueColor: Color = AeroTextPrimary,
+    monospace: Boolean = false
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = AeroTextSecondary
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default,
+            fontWeight = FontWeight.SemiBold,
+            color = valueColor
+        )
+    }
 }

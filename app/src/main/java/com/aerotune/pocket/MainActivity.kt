@@ -115,7 +115,9 @@ class MainActivity : ComponentActivity() {
                             subject = getString(R.string.logs_sheet_title)
                         )
                     },
-                    onClearLogs = { viewModel.onClearLogs() }
+                    onClearLogs = { viewModel.onClearLogs() },
+                    onOpenAbout = { viewModel.onOpenAboutDialog() },
+                    onDismissAbout = { viewModel.onDismissAboutDialog() }
                 )
             }
         }

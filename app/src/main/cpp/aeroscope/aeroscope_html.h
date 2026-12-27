@@ -111,7 +111,11 @@ public:
       const BblLogData& log,
       const DspResult& dsp,
       const DiagnosticReport& diag,
-      double elapsedMs) {
+      double elapsedMs,
+      bool isZhHant = false) {
+    auto L = [isZhHant](const char* en, const char* zh) -> const char* {
+      return isZhHant ? zh : en;
+    };
     std::ostringstream sb;
     const char* scoreColor = diag.healthScore >= 90 ? "#22c55e"
                            : (diag.healthScore >= 75 ? "#38bdf8"
@@ -119,9 +123,9 @@ public:
     const int dynNotchMax = log.getHeaderInt("dyn_notch_max_hz", 0);
     const int dtermLpf2   = log.getHeaderInt("dterm_lpf2_static_hz", 0);
 
-    sb << "<!DOCTYPE html><html lang='zh-Hant'><head><meta charset='UTF-8'>\n"
+    sb << "<!DOCTYPE html><html lang='" << (isZhHant ? "zh-Hant" : "en") << "'><head><meta charset='UTF-8'>\n"
        << "<meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'>\n"
-       << "<title>AeroScope V2 評估報告 - " << H(log.craftName) << " (" << H(fileName) << ")</title>\n"
+       << "<title>" << L("AeroScope V2 Evaluation Report - ", "AeroScope V2 評估報告 - ") << H(log.craftName) << " (" << H(fileName) << ")</title>\n"
        << "<style>\n"
        << ":root{--bg:#090d14;--card:#121a26;--card2:#192434;--bd:#24344b;--txt:#f1f5f9;--mut:#94a3b8;--acc:#00e5ff;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--pur:#a855f7}\n"
        << "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,'Segoe UI','Microsoft JhengHei',sans-serif;line-height:1.5;font-size:13.5px}\n"
@@ -151,33 +155,36 @@ public:
 
     // Header
     sb << "<div class='hdr'><div>"
-       << "<h1>AeroScope V2 深度診斷報告 — " << H(log.craftName) << "</h1>"
-       << "<div class='sub'>檔案：" << H(fileName) << " (Log #" << log.logIndex << ") ｜ 飛控：" << H(log.board)
-       << " ｜ 韌體：" << H(log.firmware) << " ｜ 運算：" << F(elapsedMs, 0) << " ms</div>"
+       << "<h1>" << L("AeroScope V2 Diagnostic Report — ", "AeroScope V2 深度診斷報告 — ") << H(log.craftName) << "</h1>"
+       << "<div class='sub'>" << L("File: ", "檔案：") << H(fileName) << " (Log #" << log.logIndex << ")"
+       << L(" | FC: ", " ｜ 飛控：") << H(log.board)
+       << L(" | Firmware: ", " ｜ 韌體：") << H(log.firmware)
+       << L(" | Compute: ", " ｜ 運算：") << F(elapsedMs, 0) << " ms</div>"
        << "</div><div class='score'>"
        << "<div class='score-ring'><b>" << diag.healthScore << "</b><span>/ 100</span></div>"
        << "<div><div style='font-size:15px;font-weight:700'>" << H(diag.overallGrade) << "</div>"
-       << "<div class='sub'>機型：" << CraftClassName(diag.craftClass) << (diag.craftClassLowConf ? " (低信心)" : "") << "</div></div>"
+       << "<div class='sub'>" << L("Class: ", "機型：") << CraftClassName(diag.craftClass)
+       << (diag.craftClassLowConf ? L(" (Low Conf)", " (低信心)") : "") << "</div></div>"
        << "</div></div>\n";
 
     // Interactive Charts FIRST on mobile so Charts Tab renders Step / PSD / Spectrogram right away!
     sb << "<div class='grid2'>\n"
-       << "<div class='card'><h2><span>階躍響應 v2 (實線=含FF / 虛線=去FF純回授)</span><div class='tabs'>"
-       << "<button class='btn on' onclick='setSrMode(\"all\",this)'>R/P/Y 總覽</button>"
+       << "<div class='card'><h2><span>" << L("Step Response v2 (Solid=w/ FF / Dashed=Feedback T0)", "階躍響應 v2 (實線=含FF / 虛線=去FF純回授)") << "</span><div class='tabs'>"
+       << "<button class='btn on' onclick='setSrMode(\"all\",this)'>" << L("R/P/Y All", "R/P/Y 總覽") << "</button>"
        << "<button class='btn' onclick='setSrMode(\"rthr\",this)'>Roll TPA</button>"
        << "<button class='btn' onclick='setSrMode(\"pthr\",this)'>Pitch TPA</button>"
        << "</div></h2><canvas id='cvStep' data-h='275' height='275'></canvas>"
-       << "<div class='tip' id='tipStep'>手指於圖表左右滑動可讀取 -30..400 ms 的含 FF (T) 與去 FF (T0) 數值</div></div>\n";
+       << "<div class='tip' id='tipStep'>" << L("Swipe/hover horizontally to inspect T (w/ FF) & T0 (no FF) across -30..400 ms", "手指於圖表左右滑動可讀取 -30..400 ms 的含 FF (T) 與去 FF (T0) 數值") << "</div></div>\n";
 
-    sb << "<div class='card'><h2><span>Welch PSD 頻譜 (~3–4Hz/bin)</span><div class='tabs'>"
+    sb << "<div class='card'><h2><span>" << L("Welch PSD Spectrum (~3–4Hz/bin)", "Welch PSD 頻譜 (~3–4Hz/bin)") << "</span><div class='tabs'>"
        << "<button class='btn on' onclick='setPsdAxis(0,this)'>Roll</button>"
        << "<button class='btn' onclick='setPsdAxis(1,this)'>Pitch</button>"
        << "<button class='btn' onclick='setPsdAxis(2,this)'>Yaw</button>"
        << "</div></h2><canvas id='cvPsd' data-h='275' height='275'></canvas>"
-       << "<div class='tip' id='tipPsd'>手指於頻譜左右滑動讀取頻率 (Hz) 與功率密度 (dB)</div></div>\n"
+       << "<div class='tip' id='tipPsd'>" << L("Swipe/hover horizontally to inspect frequency (Hz) & power density (dB)", "手指於頻譜左右滑動讀取頻率 (Hz) 與功率密度 (dB)") << "</div></div>\n"
        << "</div>\n";
 
-    sb << "<div class='card'><h2><span>2D 混控油門 × 頻率熱圖 (1P/2P/3P 含混疊折回軌跡)</span><div class='tabs'>"
+    sb << "<div class='card'><h2><span>" << L("2D Throttle × Frequency Spectrogram (1P/2P/3P w/ Nyquist Aliasing)", "2D 混控油門 × 頻率熱圖 (1P/2P/3P 含混疊折回軌跡)") << "</span><div class='tabs'>"
        << "<button class='btn on' onclick='setSg(0,this)'>Roll Unfilt</button>"
        << "<button class='btn' onclick='setSg(1,this)'>Roll ADC</button>"
        << "<button class='btn' onclick='setSg(2,this)'>Roll axisD</button>"
@@ -185,26 +192,27 @@ public:
        << "<button class='btn' onclick='setSg(4,this)'>Pitch ADC</button>"
        << "<button class='btn' onclick='setSg(5,this)'>Pitch axisD</button>"
        << "</div></h2><canvas id='cvSg' data-h='300' height='300'></canvas>"
-       << "<div class='tip' id='tipSg'>白=1P 藍=2P 黃=3P（粉紅點線=超過 Nyquist 混疊段）｜ 震源：" << H(dsp.vibAnalysis.dominantSource) << "</div></div>\n";
+       << "<div class='tip' id='tipSg'>" << L("White=1P Blue=2P Yellow=3P (Pink dotted=aliased past Nyquist) | Source: ", "白=1P 藍=2P 黃=3P（粉紅點線=超過 Nyquist 混疊段）｜ 震源：") << H(dsp.vibAnalysis.dominantSource) << "</div></div>\n";
 
     // Motors Quad-X + TPA Table
     sb << "<div class='grid2'>\n"
-       << "<div class='card'><h2><span>四顆馬達平衡、高頻熱指標與 1P 轉頻</span><span class='sub'>"
+       << "<div class='card'><h2><span>" << L("Quad Motor Balance, HF Heat Metric & 1P RPM", "四顆馬達平衡、高頻熱指標與 1P 轉頻") << "</span><span class='sub'>"
        << (log.yawMotorsReversed ? "Props-Out" : "Props-In") << "</span></h2><div class='quad'>";
-    AddMotorCard(sb, dsp.motors[3], log.hasErpm);
-    AddMotorCard(sb, dsp.motors[1], log.hasErpm);
-    AddMotorCard(sb, dsp.motors[2], log.hasErpm);
-    AddMotorCard(sb, dsp.motors[0], log.hasErpm);
-    sb << "</div><div class='ev' style='text-align:center;margin-top:6px'>左右差(L-R)："
-       << F(dsp.leftRightDiff, 1) << " ｜ 前後差(F-R)：" << F(dsp.frontRearDiff, 1)
-       << " ｜ CW-CCW：" << F(dsp.cwCcwDiff, 1) << "</div>";
+    AddMotorCard(sb, dsp.motors[3], log.hasErpm, isZhHant);
+    AddMotorCard(sb, dsp.motors[1], log.hasErpm, isZhHant);
+    AddMotorCard(sb, dsp.motors[2], log.hasErpm, isZhHant);
+    AddMotorCard(sb, dsp.motors[0], log.hasErpm, isZhHant);
+    sb << "</div><div class='ev' style='text-align:center;margin-top:6px'>" << L("L-R Diff: ", "左右差(L-R)：")
+       << F(dsp.leftRightDiff, 1) << L(" | F-R Diff: ", " ｜ 前後差(F-R)：") << F(dsp.frontRearDiff, 1)
+       << L(" | CW-CCW: ", " ｜ CW-CCW：") << F(dsp.cwCcwDiff, 1) << "</div>";
     if (!dsp.vibAnalysis.suspectMotorNote.empty()) {
       sb << "<div class='rec' style='text-align:center;margin-top:5px'>" << H(dsp.vibAnalysis.suspectMotorNote) << "</div>";
     }
     sb << "</div>\n";
 
-    sb << "<div class='card'><h2><span>TPA 分段檢驗與 D 路徑濾波延遲拆解</span></h2><div class='tbl-wrap'>"
-       << "<table><thead><tr><th>軸/油門段</th><th>範圍%</th><th>視窗</th><th>靜桿振盪</th><th>axisD HF</th><th>馬達HF%</th><th>Lat0</th><th>OS0%</th></tr></thead><tbody>";
+    sb << "<div class='card'><h2><span>" << L("TPA Segment Check & D-Path Phase Delay", "TPA 分段檢驗與 D 路徑濾波延遲拆解") << "</span></h2><div class='tbl-wrap'>"
+       << "<table><thead><tr><th>" << L("Axis/Thr", "軸/油門段") << "</th><th>" << L("Range%", "範圍%") << "</th><th>" << L("Win", "視窗") << "</th><th>"
+       << L("Quiet Osc", "靜桿振盪") << "</th><th>axisD HF</th><th>" << L("Motor HF%", "馬達HF%") << "</th><th>Lat0</th><th>OS0%</th></tr></thead><tbody>";
     for (int a = 0; a < 2; ++a) {
       for (int s = 0; s < 3; ++s) {
         const auto& tm = dsp.tpaSegments[a][s];
@@ -219,19 +227,20 @@ public:
       }
     }
     sb << "</tbody></table></div>"
-       << "<div class='ev' style='margin-top:8px'>D 低油門延遲 (@" << F(dsp.filterDelay.evalFreqHz, 0) << "Hz)：總計 "
-       << F(dsp.filterDelay.lowThrTotalMs, 2) << "ms ＝ Gyro " << F(dsp.filterDelay.lowThrGyroMs, 2)
+       << "<div class='ev' style='margin-top:8px'>" << L("D Low-Thr Delay (@", "D 低油門延遲 (@") << F(dsp.filterDelay.evalFreqHz, 0) << L("Hz): Total ", "Hz)：總計 ")
+       << F(dsp.filterDelay.lowThrTotalMs, 2) << (isZhHant ? "ms ＝ Gyro " : "ms = Gyro ") << F(dsp.filterDelay.lowThrGyroMs, 2)
        << " + D-LPF " << F(dsp.filterDelay.lowThrDtermMs, 2)
        << " + RPM " << F(dsp.filterDelay.lowThrRpmNotchMs, 2)
        << " + Dyn " << F(dsp.filterDelay.lowThrDynNotchMs, 2) << "</div>"
-       << "<div class='ev' style='margin-top:4px'>Anti-Gravity 事件：" << dsp.agIterm.throttleEventCount
-       << " 次（Pitch 中位偏移 " << F(dsp.agIterm.pitchPeakMedDeg, 2)
-       << "°）｜ 急停慢回彈(I-term)：" << dsp.agIterm.slowBounceCount << " 次</div></div></div>\n";
+       << "<div class='ev' style='margin-top:4px'>" << L("Anti-Gravity Events: ", "Anti-Gravity 事件：") << dsp.agIterm.throttleEventCount
+       << L(" (Pitch median ", " 次（Pitch 中位偏移 ") << F(dsp.agIterm.pitchPeakMedDeg, 2)
+       << L("°) | Slow I-Term Bounce: ", "°）｜ 急停慢回彈(I-term)：") << dsp.agIterm.slowBounceCount << L("", " 次") << "</div></div></div>\n";
 
     // Band RMS + Propwash Timeline
     sb << "<div class='grid2'>\n"
-       << "<div class='card'><h2><span>分頻段 RMS（高頻上限 " << F(dsp.highFreqBandHiHz, 0) << "Hz）</span></h2><div class='tbl-wrap'>"
-       << "<table><thead><tr><th>訊號</th><th>5-20Hz</th><th>洗槳帶</th><th>中頻</th><th>150-400</th><th>&gt;400</th><th>高頻帶</th></tr></thead><tbody>";
+       << "<div class='card'><h2><span>" << L("Band RMS Breakdown (HF upper ", "分頻段 RMS（高頻上限 ") << F(dsp.highFreqBandHiHz, 0) << L("Hz)", "Hz）") << "</span></h2><div class='tbl-wrap'>"
+       << "<table><thead><tr><th>" << L("Signal", "訊號") << "</th><th>5-20Hz</th><th>" << L("Propwash", "洗槳帶") << "</th><th>"
+       << L("Mid", "中頻") << "</th><th>150-400</th><th>&gt;400</th><th>" << L("HF Band", "高頻帶") << "</th></tr></thead><tbody>";
     if (log.hasGyroUnfilt) AddSpecRow(sb, "Roll gyroUnfilt", dsp.gyroUnfiltSpec[0]);
     AddSpecRow(sb, "Roll gyroADC", dsp.gyroAdcSpec[0]);
     if (log.hasAxisD) AddSpecRow(sb, "Roll axisD", dsp.axisDSpec[0]);
@@ -242,8 +251,9 @@ public:
     AddSpecRow(sb, "Pitch Err(g-sp)", dsp.errorSpec[1]);
     sb << "</tbody></table></div></div>\n";
 
-    sb << "<div class='card'><h2><span>Top 靜桿洗槳事件時間軸</span></h2><div class='tbl-wrap'>"
-       << "<table><thead><tr><th>軸向</th><th>時間</th><th>洗槳RMS</th><th>峰對峰</th><th>主頻</th><th>油門%</th></tr></thead><tbody>";
+    sb << "<div class='card'><h2><span>" << L("Top Quiet-Stick Propwash Events", "Top 靜桿洗槳事件時間軸") << "</span></h2><div class='tbl-wrap'>"
+       << "<table><thead><tr><th>" << L("Axis", "軸向") << "</th><th>" << L("Time", "時間") << "</th><th>" << L("PW RMS", "洗槳RMS")
+       << "</th><th>" << L("Pk-Pk", "峰對峰") << "</th><th>" << L("Peak Hz", "主頻") << "</th><th>" << L("Thr%", "油門%") << "</th></tr></thead><tbody>";
     std::vector<PropwashEvent> merged = dsp.axisStats[0].topPropwashEvents;
     merged.insert(merged.end(), dsp.axisStats[1].topPropwashEvents.begin(), dsp.axisStats[1].topPropwashEvents.end());
     std::sort(merged.begin(), merged.end(), [](const PropwashEvent& x, const PropwashEvent& y) {
@@ -251,7 +261,7 @@ public:
     });
     const size_t maxEv = std::min<size_t>(8, merged.size());
     if (maxEv == 0) {
-      sb << "<tr><td colspan='6' style='text-align:center;color:#94a3b8'>無明顯靜桿洗槳事件</td></tr>";
+      sb << "<tr><td colspan='6' style='text-align:center;color:#94a3b8'>" << L("No notable quiet-stick propwash events", "無明顯靜桿洗槳事件") << "</td></tr>";
     }
     for (size_t i = 0; i < maxEv; ++i) {
       const auto& ev = merged[i];
@@ -265,18 +275,25 @@ public:
     sb << "</tbody></table></div></div></div>\n";
 
     // Findings & CLI section in standalone exported HTML
-    sb << "<div class='card'><h2><span>專家自動診斷結論 (" << diag.findings.size() << " 項)</span></h2>";
+    sb << "<div class='card'><h2><span>" << L("Automated Expert Findings (", "專家自動診斷結論 (") << diag.findings.size() << L(")", " 項)") << "</span></h2>";
     for (const auto& f : diag.findings) {
       const char* sev = SeverityName(f.severity);
-      sb << "<div class='finding " << sev << "'><div><span class='badge " << sev << "'>" << sev
+      const char* sevDisp = sev;
+      if (isZhHant) {
+        if (f.severity == FindingSeverity::Pass) sevDisp = "通過";
+        else if (f.severity == FindingSeverity::Info) sevDisp = "提示";
+        else if (f.severity == FindingSeverity::Warn) sevDisp = "警告";
+        else sevDisp = "嚴重";
+      }
+      sb << "<div class='finding " << sev << "'><div><span class='badge " << sev << "'>" << sevDisp
          << "</span><b>[" << H(f.category) << "] " << H(f.title) << "</b></div>"
          << "<div class='ev'>" << H(f.evidence) << "</div>"
-         << "<div class='rec'>建議：" << H(f.recommendation) << "</div></div>\n";
+         << "<div class='rec'>" << L("Recommendation: ", "建議：") << H(f.recommendation) << "</div></div>\n";
     }
     sb << "<pre id='cliBox' class='cli'>" << H(diag.cliScript) << "</pre></div>\n";
 
     // Collapsible BBL Header
-    sb << "<div class='card'><details><summary>展開完整 Blackbox 標頭參數（PID / Filter / TPA / Sliders）</summary>"
+    sb << "<div class='card'><details><summary>" << L("Show Full Blackbox Headers (PID / Filter / TPA / Sliders)", "展開完整 Blackbox 標頭參數（PID / Filter / TPA / Sliders）") << "</summary>"
        << "<div class='tbl-wrap'><table style='margin-top:8px'><thead><tr><th>Header Key</th><th>Value</th></tr></thead><tbody>";
     for (const auto& kv : log.headers) {
       if (kv.first.size() >= 6 &&
@@ -289,7 +306,8 @@ public:
 
     // Embedded JS Data + Canvas Renderer with Touch & Mouse Support
     sb << "</div><script>\nconst D = {"
-       << "fs:" << F(log.sampleRateHz, 1)
+       << "zh:" << (isZhHant ? "true" : "false")
+       << ",fs:" << F(log.sampleRateHz, 1)
        << ",hasUnf:" << (log.hasGyroUnfilt ? "true" : "false")
        << ",hasErpm:" << (log.hasErpm ? "true" : "false")
        << ",p10:" << F(dsp.min1PP10Hz, 1)
@@ -361,7 +379,7 @@ function drawStep(mx){
     const lbl=cr.label+' ['+cr.grade+'] OS='+cr.os+'% OS0='+cr.os0+'% Lat0='+cr.lat0+'ms';
     ctx.fillText(lbl,pad.l+2,legY);legY+=12;
   });
-  if(!anyValid){ctx.fillStyle='#94a3b8';ctx.font='12px sans-serif';ctx.fillText('有效 Acro 打桿視窗不足 (<4)，無法計算階躍響應 v2',pad.l+8,h/2);}
+  if(!anyValid){ctx.fillStyle='#94a3b8';ctx.font='12px sans-serif';ctx.fillText(D.zh?'有效 Acro 打桿視窗不足 (<4)，無法計算階躍響應 v2':'Not enough valid Acro stick windows (<4) for Step Response v2',pad.l+8,h/2);}
   if(mx!==undefined && mx>=pad.l && mx<=w-pad.r && anyValid){
     const tMs=Math.max(tMin,Math.min(tMax,tMin+(mx-pad.l)/pw*(tMax-tMin)));
     const idx=Math.max(0,Math.min(215,Math.round((tMs-tMin)/2)));
@@ -420,7 +438,7 @@ function drawSg(mx,my){
   const pad={l:42,r:14,t:24,b:26},pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
   ctx.fillStyle='#080e1a';ctx.fillRect(0,0,w,h);
   const sg=D.sg[sgIdx];if(!sg||!sg.g.length)return;
-  if(!sg.avail){ctx.fillStyle='#94a3b8';ctx.font='12.5px sans-serif';ctx.fillText('此 log 未記錄 '+sg.label+' 欄位',pad.l+10,h/2);return;}
+  if(!sg.avail){ctx.fillStyle='#94a3b8';ctx.font='12.5px sans-serif';ctx.fillText(D.zh?('此 log 未記錄 '+sg.label+' 欄位'):(sg.label+' was not logged in this file'),pad.l+10,h/2);return;}
   const nT=sg.t.length,nF=sg.f.length,cellW=pw/nF,cellH=ph/nT;
   const dbMin=sg.dbMin,dbMax=sg.dbMax;
   for(let tb=0;tb<nT;tb++){
@@ -462,7 +480,7 @@ function drawSg(mx,my){
     const tb=Math.min(nT-1,Math.max(0,nT-1-Math.floor((my-pad.t)/cellH)));
     const v=sg.g[tb][fb];
     ctx.strokeStyle='#ffffff66';ctx.beginPath();ctx.moveTo(mx,pad.t);ctx.lineTo(mx,h-pad.b);ctx.moveTo(pad.l,my);ctx.lineTo(w-pad.r,my);ctx.stroke();
-    let info='油門 ~'+sg.t[tb].toFixed(0)+'% | '+sg.f[fb].toFixed(1)+'Hz | '+(v===null?'無樣本':v.toFixed(1)+' dB');
+    let info=(D.zh?'油門 ~':'Thr ~')+sg.t[tb].toFixed(0)+'% | '+sg.f[fb].toFixed(1)+'Hz | '+(v===null?(D.zh?'無樣本':'No data'):v.toFixed(1)+' dB');
     if(D.hasErpm && sg.m1p[tb]!==null){const f1=sg.m1p[tb];info+=' | 1P='+f1.toFixed(0)+'Hz';}
     document.getElementById('tipSg').innerText=info;
   }
@@ -502,14 +520,16 @@ drawStep();drawPsd();drawSg();
   }
 
 private:
-  static void AddMotorCard(std::ostringstream& sb, const MotorStats& m, bool hasErpm) {
+  static void AddMotorCard(std::ostringstream& sb, const MotorStats& m, bool hasErpm, bool isZhHant) {
     const std::string rpmLine = hasErpm
         ? ("1P " + F(m.hz1PMedian, 0) + "Hz (" + F(m.hz1PP10, 0) + "~" + F(m.hz1PP90, 0) + ")")
         : "1P: N/A";
-    const std::string kvPart = (hasErpm && m.kvRatio > 0.0) ? (" ｜ Kv比 " + F(m.kvRatio, 2)) : "";
+    const std::string kvPart = (hasErpm && m.kvRatio > 0.0)
+        ? ((isZhHant ? " ｜ Kv比 " : " | KvRatio ") + F(m.kvRatio, 2))
+        : "";
     sb << "<div class='mcard'><div class='ml'>" << H(m.positionLabel) << "</div>"
        << "<div class='mv'>" << F(m.meanPct, 1) << "% <span style='font-size:11.5px;color:#fbbf24'>(HF " << F(m.hfRmsPct, 2) << "%)</span></div>"
-       << "<div class='ms'>" << H(rpmLine) << "<br>Raw " << F(m.meanRaw, 0) << " ｜ 飽和 " << F(m.saturationPct, 2) << "%" << H(kvPart) << "</div></div>";
+       << "<div class='ms'>" << H(rpmLine) << "<br>Raw " << F(m.meanRaw, 0) << (isZhHant ? " ｜ 飽和 " : " | Sat ") << F(m.saturationPct, 2) << "%" << H(kvPart) << "</div></div>";
   }
 
   static void AddSpecRow(std::ostringstream& sb, const char* name, const SignalSpectrum& sp) {

@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.core.content.FileProvider
+import com.aerotune.pocket.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,7 +50,8 @@ class DiagnosticLogger {
     fun exportToShareUri(context: Context): Uri {
         val stamp = LocalDateTime.now().format(fileFormatter)
         val outFile = File(context.cacheDir, "PocketAeroTune_Diag_$stamp.log")
-        outFile.writeText(dumpText(), Charsets.UTF_8)
+        val header = "# Pocket AeroTune v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) Diagnostic Log\n"
+        outFile.writeText(header + dumpText(), Charsets.UTF_8)
         return FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",

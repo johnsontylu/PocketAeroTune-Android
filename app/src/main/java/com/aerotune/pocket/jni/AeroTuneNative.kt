@@ -12,9 +12,11 @@ import com.aerotune.pocket.model.FusedPrescription
 import com.aerotune.pocket.model.MotorTempState
 import com.aerotune.pocket.model.PilotFeel
 import com.aerotune.pocket.model.PrescriptionChangeItem
+import com.aerotune.pocket.model.SafetyBannerItem
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.Locale
 
 object AeroTuneNative {
     init {
@@ -41,12 +43,23 @@ object AeroTuneNative {
     external fun nativeGetValidFrameCount(handle: Long): Int
     external fun nativeFinalizeAndGetMetrics(handle: Long, outFloats: FloatArray, outInts: IntArray)
 
+    fun isZhHantLocale(): Boolean {
+        val loc = Locale.getDefault()
+        if (!loc.language.equals("zh", ignoreCase = true)) return false
+        val script = loc.script
+        if (script.equals("Hant", ignoreCase = true)) return true
+        if (script.equals("Hans", ignoreCase = true)) return false
+        val country = loc.country.uppercase(Locale.US)
+        return country in setOf("TW", "HK", "MO")
+    }
+
     external fun nativeRunAeroScopeAnalysis(
         handle: Long,
         bblPath: String,
         displayName: String,
         requestedLogIndex: Int,
-        htmlOutPath: String
+        htmlOutPath: String,
+        isZhHant: Boolean
     ): ByteArray
 
     external fun nativeComputeFusedPrescription(
@@ -57,7 +70,8 @@ object AeroTuneNative {
         pilotFeel: Int,
         motorTemp: Int,
         livePids: IntArray,
-        isFcConnected: Boolean
+        isFcConnected: Boolean,
+        isZhHant: Boolean
     ): ByteArray
 
     external fun nativeComputePrescription(
@@ -124,7 +138,8 @@ object AeroTuneNative {
             bblPath = bblFile.absolutePath,
             displayName = displayFileName,
             requestedLogIndex = requestedLogIndex,
-            htmlOutPath = htmlOutFile.absolutePath
+            htmlOutPath = htmlOutFile.absolutePath,
+            isZhHant = isZhHantLocale()
         )
         val jsonStr = String(utf8Bytes, Charsets.UTF_8)
         val root = JSONObject(jsonStr)
@@ -256,7 +271,8 @@ object AeroTuneNative {
             pilotFeel = feel.nativeCode,
             motorTemp = motorTemp.nativeCode,
             livePids = livePids,
-            isFcConnected = isFcConnected
+            isFcConnected = isFcConnected,
+            isZhHant = isZhHantLocale()
         )
 
         val root = JSONObject(String(utf8Bytes, Charsets.UTF_8))
@@ -272,7 +288,20 @@ object AeroTuneNative {
         val bannersArr = root.optJSONArray("safetyBanners") ?: JSONArray()
         val banners = buildList {
             for (idx in 0 until bannersArr.length()) {
-                add(bannersArr.optString(idx))
+                val obj = bannersArr.optJSONObject(idx)
+                if (obj != null) {
+                    add(
+                        SafetyBannerItem(
+                            text = obj.optString("text", ""),
+                            isDanger = obj.optBoolean("isDanger", false)
+                        )
+                    )
+                } else {
+                    val text = bannersArr.optString(idx, "")
+                    if (text.isNotEmpty()) {
+                        add(SafetyBannerItem(text = text, isDanger = false))
+                    }
+                }
             }
         }
 

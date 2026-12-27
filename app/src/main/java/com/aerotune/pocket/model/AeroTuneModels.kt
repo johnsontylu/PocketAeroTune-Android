@@ -167,6 +167,11 @@ data class AeroScopeEvaluation(
     val nextRoundItems: List<String>
 )
 
+data class SafetyBannerItem(
+    val text: String,
+    val isDanger: Boolean = false
+)
+
 data class FusedPrescription(
     val hardwareGateBlocked: Boolean = false,
     val hardwareGateMessage: String = "",
@@ -189,7 +194,7 @@ data class FusedPrescription(
     val newDMinPitch: Int = 0,
     val primaryItems: List<PrescriptionChangeItem> = emptyList(),
     val optionalItems: List<PrescriptionChangeItem> = emptyList(),
-    val safetyBanners: List<String> = emptyList()
+    val safetyBanners: List<SafetyBannerItem> = emptyList()
 ) {
     fun activeMergedItems(checkedOptionalParams: Set<String>): List<PrescriptionChangeItem> {
         if (hardwareGateBlocked) return emptyList()

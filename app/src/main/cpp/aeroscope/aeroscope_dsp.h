@@ -147,7 +147,7 @@ public:
     return CraftClass::Large;
   }
 
-  static DspResult Analyze(const BblLogData& log) {
+  static DspResult Analyze(const BblLogData& log, bool isZhHant = false) {
     DspResult res;
     const int N = log.frameCount;
     const double fs = std::max(100.0, log.sampleRateHz);
@@ -459,18 +459,21 @@ public:
     // 5. 2D Spectrograms & Vibration Source Classification
     for (int a = 0; a < 2; ++a) {
       res.unfiltSpectrogram[a] = ComputeSpectrogram2D(
-          std::string(axNames[a]) + " 原始陀螺儀 (Unfilt)", log, log.gyroUnfilt[a], inAirSegs, fs);
+          std::string(axNames[a]) + (isZhHant ? " 原始陀螺儀 (Unfilt)" : " Raw Gyro (Unfilt)"),
+          log, log.gyroUnfilt[a], inAirSegs, fs);
       res.adcSpectrogram[a] = ComputeSpectrogram2D(
-          std::string(axNames[a]) + " 濾波後陀螺儀 (ADC)", log, log.gyroAdc[a], inAirSegs, fs);
+          std::string(axNames[a]) + (isZhHant ? " 濾波後陀螺儀 (ADC)" : " Filtered Gyro (ADC)"),
+          log, log.gyroAdc[a], inAirSegs, fs);
       res.axisDSpectrogram[a] = ComputeSpectrogram2D(
           std::string(axNames[a]) + " D-Term", log, log.axisD[a], inAirSegs, fs);
     }
-    res.vibAnalysis = ClassifyVibrationSource(log, activeSegs, fs, res.min1PP10Hz, res.max1PP90Hz, res.motors);
+    res.vibAnalysis = ClassifyVibrationSource(log, activeSegs, fs, res.min1PP10Hz, res.max1PP90Hz, res.motors, isZhHant);
 
     // 6. Step Response v2 & TPA Aligned Segments
     for (int a = 0; a < 3; ++a) {
       res.stepOverall[a] = ComputeStepResponseV2(
-          std::string(axNames[a]) + " 全段", log, a, inAirSegs, fs, 0.0, 100.0, false);
+          std::string(axNames[a]) + (isZhHant ? " 全段" : " Full"),
+          log, a, inAirSegs, fs, 0.0, 100.0, false);
     }
     ComputeTpaSegments(log, res, inAirSegs, fs);
 
@@ -1027,7 +1030,8 @@ private:
       double fs,
       double p10_1P,
       double p90_1P,
-      const MotorStats* motors) {
+      const MotorStats* motors,
+      bool isZhHant = false) {
     VibrationSourceAnalysis va;
     if (!log.hasGyroUnfilt || activeSegs.empty()) return va;
 
@@ -1222,15 +1226,23 @@ private:
     va.fixedResonancePowerShare = bestRidgeShare;
 
     if (va.share1P >= 0.35 || (va.hasRTrack && va.rTrack >= 0.80)) {
-      va.dominantSource = "馬達／槳葉動平衡 (1P 斜帶)";
+      va.dominantSource = isZhHant
+          ? "馬達／槳葉動平衡 (1P 斜帶)"
+          : "Motor / Prop Balance (1P Diagonal)";
     } else if (va.share2P3P >= 0.35) {
-      va.dominantSource = "葉片通過諧波 (2P/3P 氣動／涵道或槳葉特徵)";
+      va.dominantSource = isZhHant
+          ? "葉片通過諧波 (2P/3P 氣動／涵道或槳葉特徵)"
+          : "Blade-Pass Harmonics (2P/3P Aero / Duct)";
     } else if (ridgeCount > 0) {
       char buf[96];
-      std::snprintf(buf, sizeof(buf), "固定機架共振 (%.0f Hz 垂直帶)", bestRidgeHz);
+      std::snprintf(buf, sizeof(buf),
+                    isZhHant ? "固定機架共振 (%.0f Hz 垂直帶)" : "Fixed Frame Resonance (%.0f Hz Vertical)",
+                    bestRidgeHz);
       va.dominantSource = buf;
     } else {
-      va.dominantSource = "寬頻底噪／飛控減震";
+      va.dominantSource = isZhHant
+          ? "寬頻底噪／飛控減震"
+          : "Broadband Noise / FC Mounting";
     }
 
     double aM[4];
@@ -1261,23 +1273,29 @@ private:
       if (maxIdx >= 0 && (maxVal - medOthers) >= 6.0) {
         va.suspectMotorIdx     = maxIdx;
         va.suspectMotorDeltaDb = maxVal - medOthers;
-        char buf[160];
+        char buf[180];
         std::snprintf(buf, sizeof(buf),
-                      "單顆馬達定位嫌疑：%s 在其獨立 1P 轉頻顯著度高出其餘馬達 +%.1f dB",
+                      isZhHant
+                          ? "單顆馬達定位嫌疑：%s 在其獨立 1P 轉頻顯著度高出其餘馬達 +%.1f dB"
+                          : "Suspect Motor Isolated: %s 1P prominence is +%.1f dB above others",
                       motors[maxIdx].positionLabel.c_str(), va.suspectMotorDeltaDb);
         va.suspectMotorNote = buf;
       }
     }
     for (int m = 0; m < 4; ++m) {
       if (motors[m].kvRatio > 0.0 && std::fabs(motors[m].kvRatio - 1.0) >= 0.05) {
-        char kvMsg[180];
+        char kvMsg[200];
         std::snprintf(kvMsg, sizeof(kvMsg),
-                      "%s 實測轉速/指令比偏離 %+.1f%% (%s)",
+                      isZhHant
+                          ? "%s 實測轉速/指令比偏離 %+.1f%% (%s)"
+                          : "%s RPM/Cmd ratio deviates by %+.1f%% (%s)",
                       motors[m].positionLabel.c_str(),
                       (motors[m].kvRatio - 1.0) * 100.0,
-                      motors[m].kvRatio > 1.0 ? "同指令轉更快→疑缺角/失推力槳" : "同指令轉更慢→疑軸承阻力/掃膛");
+                      isZhHant
+                          ? (motors[m].kvRatio > 1.0 ? "同指令轉更快→疑缺角/失推力槳" : "同指令轉更慢→疑軸承阻力/掃膛")
+                          : (motors[m].kvRatio > 1.0 ? "Spins faster for cmd -> check chipped/bent prop" : "Spins slower for cmd -> check bearing drag/rubbing"));
         if (va.suspectMotorNote.empty()) va.suspectMotorNote = kvMsg;
-        else va.suspectMotorNote += std::string("；") + kvMsg;
+        else va.suspectMotorNote += std::string(isZhHant ? "；" : "; ") + kvMsg;
       }
     }
 

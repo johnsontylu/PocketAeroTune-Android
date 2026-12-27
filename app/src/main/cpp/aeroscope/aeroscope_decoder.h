@@ -281,7 +281,8 @@ public:
       const std::string& filePath,
       int requestedLogIndex,
       MultiLogScanResult& outScan,
-      BblLogData& outTargetLog) {
+      BblLogData& outTargetLog,
+      bool isZhHant = false) {
     outScan = MultiLogScanResult{};
     outTargetLog = BblLogData{};
 
@@ -303,7 +304,7 @@ public:
 
       BblLogData candidate;
       std::string errReason;
-      const bool ok = DecodeSingleLog(raw.data(), segStart, segEnd, logNum, candidate, errReason);
+      const bool ok = DecodeSingleLog(raw.data(), segStart, segEnd, logNum, candidate, errReason, isZhHant);
 
       BblLogSummary sum;
       sum.logIndex = logNum;
@@ -315,7 +316,9 @@ public:
         sum.skipReason = errReason;
         outScan.summaries.push_back(sum);
         char buf[256];
-        std::snprintf(buf, sizeof(buf), "Log #%d 已略過：%s", logNum, errReason.c_str());
+        std::snprintf(buf, sizeof(buf),
+                      isZhHant ? "Log #%d 已略過：%s" : "Log #%d skipped: %s",
+                      logNum, errReason.c_str());
         outScan.skippedReasons.emplace_back(buf);
         continue;
       }
@@ -361,7 +364,7 @@ public:
       const size_t segStart = starts[idx0];
       const size_t segEnd = (idx0 + 1 < starts.size()) ? starts[idx0 + 1] : raw.size();
       std::string dummyErr;
-      foundTarget = DecodeSingleLog(raw.data(), segStart, segEnd, bestIdx, outTargetLog, dummyErr);
+      foundTarget = DecodeSingleLog(raw.data(), segStart, segEnd, bestIdx, outTargetLog, dummyErr, isZhHant);
     }
 
     return foundTarget && outTargetLog.frameCount > 0;
@@ -590,7 +593,8 @@ private:
       size_t end,
       int logIndex,
       BblLogData& log,
-      std::string& errReason) {
+      std::string& errReason,
+      bool isZhHant = false) {
     errReason.clear();
     log = BblLogData{};
     log.logIndex = logIndex;
@@ -623,7 +627,7 @@ private:
 
     const std::string iNamesRaw = log.getHeader("Field I name", "");
     if (iNamesRaw.empty()) {
-      errReason = "缺少 Field I name 標頭";
+      errReason = isZhHant ? "缺少 Field I name 標頭" : "Missing Field I name header";
       return false;
     }
 
@@ -646,15 +650,15 @@ private:
 
     const size_t nFields = iNames.size();
     if (iPred.size() != nFields || iEnc.size() != nFields) {
-      errReason = "Field I predictor/encoding 長度不符";
+      errReason = isZhHant ? "Field I predictor/encoding 長度不符" : "Field I predictor/encoding length mismatch";
       return false;
     }
     if (pPred.size() != pEnc.size() || (!pPred.empty() && pPred.size() != nFields)) {
-      errReason = "Field P 標頭被截斷";
+      errReason = isZhHant ? "Field P 標頭被截斷" : "Truncated Field P header";
       return false;
     }
     if (sPred.size() != sEnc.size() || gPred.size() != gEnc.size() || hPred.size() != hEnc.size()) {
-      errReason = "輔助幀 (S/G/H) 標頭損毀";
+      errReason = isZhHant ? "輔助幀 (S/G/H) 標頭損毀" : "Corrupted auxiliary frame (S/G/H) header";
       return false;
     }
 
@@ -1072,17 +1076,17 @@ private:
       }
       log.totalDurationSec = totalUs / 1e6;
 
-      RunScalingSelfCheck(log);
+      RunScalingSelfCheck(log, isZhHant);
     }
 
     if (log.frameCount <= 0) {
-      errReason = "無有效主資料幀";
+      errReason = isZhHant ? "無有效主資料幀" : "No valid main data frames";
       return false;
     }
     return true;
   }
 
-  static void RunScalingSelfCheck(BblLogData& log) {
+  static void RunScalingSelfCheck(BblLogData& log, bool isZhHant = false) {
     if (log.hasRcThrottle && log.frameCount > 20) {
       std::vector<double> thrs;
       const int step = std::max(1, log.frameCount / 4096);
@@ -1093,9 +1097,12 @@ private:
       const double medThr = thrs[thrs.size() / 2];
       if (medThr < 900.0 || medThr > 2100.0) {
         log.scalingSanityOk = false;
-        char buf[160];
+        char buf[180];
         std::snprintf(buf, sizeof(buf),
-                      "rcCommand[3] 中位數異常 (%.1f，應在 900..2100)，可能為未知縮放格式。", medThr);
+                      isZhHant
+                          ? "rcCommand[3] 中位數異常 (%.1f，應在 900..2100)，可能為未知縮放格式。"
+                          : "Abnormal rcCommand[3] median (%.1f, expected 900..2100); unknown scaling format.",
+                      medThr);
         log.scalingSanityMessage = buf;
         return;
       }
@@ -1114,9 +1121,12 @@ private:
       const double medR = ratios[ratios.size() / 2];
       if (medR < 0.4 || medR > 1.8) {
         log.scalingSanityOk = false;
-        char buf[180];
+        char buf[200];
         std::snprintf(buf, sizeof(buf),
-                      "gyroADC / setpoint 中位比值異常 (%.2f，應在 0.4..1.8)，可能為高解析度縮放或 gyro_scale 異常。", medR);
+                      isZhHant
+                          ? "gyroADC / setpoint 中位比值異常 (%.2f，應在 0.4..1.8)，可能為高解析度縮放或 gyro_scale 異常。"
+                          : "Abnormal gyroADC/setpoint median ratio (%.2f, expected 0.4..1.8); check high-res scaling or gyro_scale.",
+                      medR);
         log.scalingSanityMessage = buf;
       }
     }

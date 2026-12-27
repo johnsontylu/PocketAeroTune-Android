@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.aerotune.pocket.BuildConfig
 import com.aerotune.pocket.R
 import com.aerotune.pocket.data.BblStorageRepository
 import com.aerotune.pocket.data.DiagnosticLogger
@@ -62,7 +63,8 @@ data class AeroTuneUiState(
     val eraseDialog: EraseDialogState? = null,
     val showBblPicker: Boolean = false,
     val savedBackups: List<SavedBblEntry> = emptyList(),
-    val showLogsDialog: Boolean = false
+    val showLogsDialog: Boolean = false,
+    val showAboutDialog: Boolean = false
 )
 
 class AeroTuneViewModel(application: Application) : AndroidViewModel(application) {
@@ -82,7 +84,10 @@ class AeroTuneViewModel(application: Application) : AndroidViewModel(application
     val snackbarEvents: SharedFlow<UiText> = _snackbarEvents.asSharedFlow()
 
     init {
-        logger.log("APP", "Pocket AeroTune x AeroScope V2 引擎已初始化。")
+        logger.log(
+            "APP",
+            "Pocket AeroTune v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) x AeroScope V2 engine initialized."
+        )
         usbSerial.startMonitoring()
         refreshSavedBackups()
         recomputeFusedPrescription(resetOptionalSelection = true)
@@ -197,7 +202,7 @@ class AeroTuneViewModel(application: Application) : AndroidViewModel(application
             storageRepo.exportHtmlReportToPublicDownloads(finalHtmlFile)
             logger.log(
                 "AEROSCOPE",
-                "${eval.summaryText} (Log #${eval.selectedLogIndex}/${eval.logs.size}, 耗時 ${eval.elapsedMs.toInt()}ms)"
+                "${eval.summaryText} (Log #${eval.selectedLogIndex}/${eval.logs.size}, ${eval.elapsedMs.toInt()}ms)"
             )
             return@withContext eval.copy(htmlReportFile = finalHtmlFile)
         }
@@ -501,7 +506,7 @@ class AeroTuneViewModel(application: Application) : AndroidViewModel(application
                 _snackbarEvents.tryEmit(UiText.Resource(R.string.msg_bbl_load_failed))
             }
         } catch (e: Exception) {
-            logger.log("FILE_BBL", "分析 $displayName 例外：${e.message}")
+            logger.log("FILE_BBL", "Analyze exception ($displayName): ${e.message}")
             _snackbarEvents.tryEmit(UiText.Resource(R.string.msg_bbl_load_failed))
         } finally {
             _uiState.update { it.copy(isBusy = false, transferProgress = null) }
@@ -574,7 +579,7 @@ class AeroTuneViewModel(application: Application) : AndroidViewModel(application
                 _snackbarEvents.tryEmit(UiText.Resource(R.string.msg_bbl_load_failed))
             }
         } catch (e: Exception) {
-            logger.log("FILE_BBL", "載入外部檔案失敗 ($displayName)：${e.message}")
+            logger.log("FILE_BBL", "External file load failed ($displayName): ${e.message}")
             _snackbarEvents.tryEmit(UiText.Resource(R.string.msg_bbl_load_failed))
         } finally {
             _uiState.update { it.copy(isBusy = false, transferProgress = null) }
@@ -924,10 +929,21 @@ class AeroTuneViewModel(application: Application) : AndroidViewModel(application
                         )
                     }
                     is FcUsbSerialManager.CliApplyOutcome.AbortedRollback -> {
+                        val ctx = getApplication<Application>()
+                        val detail = when (val r = outcome.reason) {
+                            FcUsbSerialManager.CliAbortReason.EnterCliFailed ->
+                                ctx.getString(R.string.cli_err_enter_mode)
+                            is FcUsbSerialManager.CliAbortReason.ProfileSwitchFailed ->
+                                ctx.getString(R.string.cli_err_profile_switch, r.profileIndex)
+                            is FcUsbSerialManager.CliAbortReason.ParameterRejected ->
+                                ctx.getString(R.string.cli_err_param_rejected, r.parameter, r.value)
+                            FcUsbSerialManager.CliAbortReason.SliderApplyFailed ->
+                                ctx.getString(R.string.cli_err_slider_apply)
+                        }
                         _snackbarEvents.tryEmit(
                             UiText.Resource(
                                 R.string.msg_cli_write_failed,
-                                listOf(outcome.reason)
+                                listOf(detail)
                             )
                         )
                     }
@@ -959,5 +975,13 @@ class AeroTuneViewModel(application: Application) : AndroidViewModel(application
 
     fun exportLogsUri(context: Context): Uri {
         return logger.exportToShareUri(context)
+    }
+
+    fun onOpenAboutDialog() {
+        _uiState.update { it.copy(showAboutDialog = true) }
+    }
+
+    fun onDismissAboutDialog() {
+        _uiState.update { it.copy(showAboutDialog = false) }
     }
 }

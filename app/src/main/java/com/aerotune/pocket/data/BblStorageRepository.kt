@@ -198,7 +198,7 @@ class BblStorageRepository(
                         put(MediaStore.Downloads.IS_PENDING, 0)
                     }
                     resolver.update(itemUri, doneValues, null, null)
-                    logger.log("STORAGE", "已匯出至 Downloads/$PUBLIC_SUBFOLDER/$displayName")
+                    logger.log("STORAGE", "Exported to Downloads/$PUBLIC_SUBFOLDER/$displayName")
                 }
             } else {
                 @Suppress("DEPRECATION")
@@ -209,10 +209,10 @@ class BblStorageRepository(
                 if (!pubDir.exists()) pubDir.mkdirs()
                 val dstFile = File(pubDir, displayName)
                 sourceFile.copyTo(dstFile, overwrite = true)
-                logger.log("STORAGE", "已匯出至 ${dstFile.absolutePath}")
+                logger.log("STORAGE", "Exported to ${dstFile.absolutePath}")
             }
         } catch (e: Exception) {
-            logger.log("STORAGE", "匯出公開 Downloads 目錄警告（內部副本安全）：${e.message}")
+            logger.log("STORAGE", "Public Downloads export warning (internal copy is intact): ${e.message}")
         }
     }
 
